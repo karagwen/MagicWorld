@@ -9,7 +9,7 @@ window.makeVoyager = G => {
   const dash = (a, g, i, note) => ({ a, g, i, note, h: 0, c: hot(i), bar: M.abs(a[3] - a[1]) > M.abs(a[2] - a[0]), X: (a[0] + a[2]) / 2, Y: (a[1] + a[3]) / 2 });
   const marks = [['side', 0], ['wave', 3], ['zig', 5], ['scan', 1]].flatMap(([g, c]) => DATA[g === 'scan' ? 'frame' : g].map((a, i) => dash(a, g, i + c, i)));
   const ring = DATA.ring.map((a, i) => { const q = dash(a, 'disc', i, i), an = M.atan2(q.Y - 288.5, q.X - 257.5); return { ...q, an, bar: M.abs((a[2] - a[0]) * M.cos(an) + (a[3] - a[1]) * M.sin(an)) > M.hypot(a[2] - a[0], a[3] - a[1]) * .6 }; }).sort((a, b) => a.an - b.an);
-  const rays = DATA.rays.slice(0, 15).map((r, i) => { const dx = r.b[0] - r.a[0], dy = r.b[1] - r.a[1], L = M.hypot(dx, dy); return { ...r, i, L, u: [dx / L, dy / L], an: M.atan2(dy, dx), left: 0, n: 0, next: 0, run: [], hot: 0, per: .22 + (i * 7 % 15) * .045, m: 0, c: hot(i) }; }); rays[8].twin = DATA.rays[15];
+  const rays = DATA.rays.slice(0, 15).map((r, i) => { const dx = r.b[0] - r.a[0], dy = r.b[1] - r.a[1], L = M.hypot(dx, dy); return { ...r, i, L, u: [dx / L, dy / L], an: M.atan2(dy, dx), left: 0, n: 0, next: 0, run: [], hot: 0, st: 0, sv: 0, lit: i === 5, per: .22 + (i * 7 % 15) * .045, m: 0, c: hot(i) }; }); rays[8].twin = DATA.rays[15];
   [...rays].sort((a, b) => a.an - b.an).forEach((r, i) => { r.m = PENT[i]; r.ord = i; });
   const line = DATA.line.map(([a, b]) => ({ x: a, y: b, h: 0 }));
   const ZIG = [[572.2, 309.8], [629.8, 370], [648.6, 314.4], [707.5, 375.8], [726, 317.3], [785, 379], [800.7, 319.4], [808.6, 325.5]], ZL = [0]; ZIG.forEach((p, i) => { if (i) ZL.push(ZL[i - 1] + M.hypot(p[0] - ZIG[i - 1][0], p[1] - ZIG[i - 1][1])); }); const ZT = ZL[7];
@@ -21,7 +21,7 @@ window.makeVoyager = G => {
 
   const me = {
     name: 'Voyager', full: 1, box: [0, 0, 1, 1], bg: [SKY, SKY], root: 50, on: new Map(), P: null, waves: [], all: 0,
-    disc: { a: 0, w: .12, e: 0 }, needle: { x: 0, v: 0, amp: 0 }, scanAt: -1, playAt: -1, ball: { x: 0, y: 0, vx: 0, vy: 0, c: 0, e: 0, sq: 0, tr: [], since: 0 }, atoms: [{ x: 608.5, a: 0, to: 0, e: 0 }, { x: 685.5, a: M.PI, to: M.PI, e: 0 }], photon: null, core: 0, beat: 0,
+    disc: { a: 0, w: .12, e: 0 }, needle: { x: 0, v: 0, amp: 0 }, scanAt: -1, playAt: -1, ball: { x: 0, y: 0, vx: 0, vy: 0, c: 0, e: 0, sq: 0, tr: [], since: 0 }, atoms: [{ x: 608.5, a: 0, to: 0, e: 0 }, { x: 685.5, a: M.PI, to: M.PI, e: 0 }], photon: null, beat: 0,
     lay() {
       const { W, H } = G.size(), top = 26, room = H - 104 - top, kx = (W - 14) / 700, ky = room / 742, k = M.min(kx, ky), sx = M.min(kx, k * 1.45), sy = M.min(ky, k * 1.5), up = sy / k, mid = top + room / 2; lw = cl(k * 2.3, 1.25, 2.4);
       this.P = {}; for (const n in P) { const { o, g } = P[n], s = k * M.min(g, M.max(1, n === 'atom' ? g : up)); this.P[n] = { o, s, X: W / 2 + (o[0] - 474) * sx, Y: mid + (o[1] - 531) * sy }; }
@@ -45,8 +45,8 @@ window.makeVoyager = G => {
     ray(p) { const [a, b] = this.to('stars', p), X = a - 298.3, Y = b - 701.2, r = M.hypot(X, Y); if (r < 17) return 99; let best = 15 / this.P.stars.s, w = -1; for (const q of rays) { const s = X * q.u[0] + Y * q.u[1], d = M.hypot(X - q.u[0] * cl(s, 0, q.L), Y - q.u[1] * cl(s, 0, q.L)); if (d < best) { best = d; w = q.i; } } return w; },
     mark(p) { let best = 15, w = null; for (const q of marks) { const [X, Y] = this.out(q.g, q.X, q.Y), d = M.hypot(X - p.X, Y - p.Y); if (d < best) { best = d; w = q; } } return w; },
     tap(q, X) { if (q.h > .55) return; q.h = 1; const n = PENT[q.note % 11]; q.bar ? S.wood(62 + n, .34, this.pan(X)) : S.tick(.24, 1500 + n * 110, this.pan(X)); }, // a dash ticks, a bar knocks: nought and one
-    pulse(i, times, wait = 0) { const r = rays[i]; r.left = times; r.n = 0; r.next = wait; r.hot = 1; },
-    burst() { [...rays].sort((a, b) => a.ord - b.ord).forEach((r, i) => this.pulse(r.i, 2, i * .055)); this.core = 1; },
+    pulse(i, times, wait = 0) { const r = rays[i]; r.left = times; r.n = 0; r.next = wait; },
+    burst() { [...rays].sort((a, b) => a.ord - b.ord).forEach((r, i) => this.pulse(r.i, 2, i * .055)); },
     flip(i) { const q = this.atoms[i]; q.to += M.PI; q.e = 1; this.beat++; const X = this.out('atom', q.x, 813)[0]; S.bell(i ? 69 : 62, .24, this.pan(X), 3); S.click(74 + i * 5, .3, this.pan(X)); this.waves.push({ i, r: 20, a: 1, c: hot(this.beat) }); },
     kick(vx, vy) { const b = this.ball; b.vx = vx; b.vy = vy; b.c++; b.e = 1; b.since = 0; },
     roll(v) { beads.forEach((b, i) => { b.v += v * (.7 + i * .12); b.h = 1; b.idle = 0; }); },
@@ -105,9 +105,8 @@ window.makeVoyager = G => {
       const lag = held('disc'); if (!lag) { D.w += ((still ? 0 : .12) - D.w) * M.min(1, dt * .42); this.spin(D.w * dt); D.v = D.w; } else { D.v = (D.v || 0) * .85; for (const f of this.on.values()) if (f.n === 'disc') D.v = (performance.now() - (f.at || 0) < 60 ? f.w : 0) || 0; }
       D.e = cl(D.e + ((lag ? 1 : cl((M.abs(D.w) - .2) / 2.4, 0, 1)) - D.e) * dt * 3, 0, 1); if (this.hiss) this.hiss.set(66 + M.min(30, M.abs(D.v) * 2.4), lag ? M.min(.3, M.abs(D.v) * .035) : 0, .03);
       at('disc', () => {
-        if (D.e > .02) for (let i = 0; i < 9; i++) { pen.beginPath(); const r = 99 - i * 8.2, n = 3 + i % 3, q = D.a * (1 + i * .13) + i; for (let j = 0; j < n; j++) { const s = q + j * TAU / n; pen.moveTo(257.5 + M.cos(s) * r, 288.5 + M.sin(s) * r); pen.arc(257.5, 288.5, r, s, s + TAU / n * (.25 + .6 * D.e)); } pen.globalAlpha = D.e; pen.strokeStyle = hot(i); pen.lineWidth = 4.6; pen.stroke(); pen.globalAlpha = 1; }
-        circ(257.5, 288.5, 107); ink(); circ(257.5, 288.5, 20.5); fill(D.e > .03 ? hot(M.floor(D.a / TAU * 2) + 70) : SKY, D.e > .03 ? D.e : 1); ink(); circ(257.5 + M.cos(D.a) * 1.2, 288.5 + M.sin(D.a) * 1.2, 4.6); fill(SKY); ink();
-        pen.save(); pen.translate(257.5, 288.5); pen.rotate(D.a); pen.translate(-257.5, -288.5); for (const r of ring) { r.h = M.max(0, r.h - dt * 1.5); const o = r.h * 7, c = M.cos(r.an) * o, s = M.sin(r.an) * o; L(r.a[0] + c, r.a[1] + s, r.a[2] + c, r.a[3] + s); ink(r.h > .02 ? r.c : INK, 1 + r.h * 1.8); } pen.restore();
+        circ(257.5, 288.5, 107); ink(); circ(257.5, 288.5, 20.5); fill(SKY); ink(); circ(257.5 + M.cos(D.a) * 1.2, 288.5 + M.sin(D.a) * 1.2, 4.6); fill(SKY); ink();
+        pen.save(); pen.translate(257.5, 288.5); pen.rotate(D.a); pen.translate(-257.5, -288.5); for (const r of ring) { r.h = M.max(0, r.h - dt * 1.5); const o = r.h * 7, c = M.cos(r.an) * o, s = M.sin(r.an) * o; L(r.a[0] + c, r.a[1] + s, r.a[2] + c, r.a[3] + s); ink(INK, 1 + r.h * 1.8); } pen.restore();
         const j = still ? 0 : M.sin(t * 41) * D.e * .7; pen.translate(j, 0); this.arm(); pen.translate(-j, 0);
       });
       // needle from the side, and the record's edge bending under it like a string
@@ -135,9 +134,9 @@ window.makeVoyager = G => {
       const b = this.ball; if (b.held == null) { b.x += b.vx * dt; b.y += b.vy * dt; let hit = 0; if (M.abs(b.x) > 32.5) { b.x = M.sign(b.x) * 32.5; hit = M.abs(b.vx); b.vx *= -.93; } if (M.abs(b.y) > 17) { b.y = M.sign(b.y) * 17; hit = M.max(hit, M.abs(b.vy)); b.vy *= -.93; } if (hit > 14) { b.sq = 1; b.c++; b.e = 1; S.wood(50 + PENT[b.c % 6], cl(hit / 420, .08, .5), .35); S.bell(62 + PENT[b.c % 9], cl(hit / 1500, .03, .16), .35, 2); this.pops('ball', 635 + b.x * 1.9, 569.5 + b.y * 2.7, hot(b.c), 'dot', 2); } b.since += dt; const q = 1 - dt * (b.since > 5 ? 1.6 : .1); b.vx *= q; b.vy *= q; if (b.since > 5.5) { const w = M.min(1, dt * 2); b.x -= b.x * w; b.y -= b.y * w; } }
       const calm = b.held == null && b.since > 6; b.e = M.max(0, b.e - (calm ? dt * .5 : 0)); b.sq = M.max(0, b.sq - dt * 5); if (!still && M.hypot(b.vx, b.vy) > 20) b.tr.push([b.x, b.y, 1, hot(b.c)]); b.tr = b.tr.filter(q => (q[2] -= dt * 2.4) > 0);
       at('ball', () => { pen.save(); pen.beginPath(); pen.rect(571.5, 522, 126, 95); pen.clip(); if (b.e > .02) for (const q of b.tr) { circ(635 + q[0], 569.5 + q[1], 30 * q[2]); fill(q[3], q[2] * .22); } pen.restore(); circ(635 + b.x, 569.5 + b.y, 30 - b.sq * 2.5); if (b.e > .02) fill(hot(b.c), M.min(1, b.e)); ink(); const s = b.sq * 1.6; pen.beginPath(); pen.rect(571.5 - s, 522 - s, 126 + s * 2, 95 + s * 2); ink(); });
-      // pulsars: each blinks at its own speed, and its light runs down the line to us in the middle
-      for (const r of rays) { if (r.left > 0 && (r.next -= dt) <= 0) { r.next = r.per; r.left--; const v = .2 * .84 ** r.n++; r.run.push(0); r.hot = 1; const [X, Y] = this.out('stars', r.b[0], r.b[1]); S.bell(57 + r.m, v, this.pan(X), 1.9); S.tick(v * .6, 2400 + r.m * 60, this.pan(X)); if (r.n === 1) this.pops('stars', r.b[0], r.b[1], r.c, 'star', 3); else G.pop(X, Y, 3 + M.random() * 3, r.c, 'star'); } if (!r.left) r.hot = M.max(0, r.hot - dt * .9); r.run = r.run.map(v => v + dt * (190 + r.L) / r.L * .8).filter(v => v < 1 || (this.core = M.min(1, this.core + .25), false)); }
-      this.core = M.max(0, this.core - dt * .8); at('stars', () => this.map(rays, t));
+      // pulsars: each sounds at its own speed and springs out a little every time, in plain ink. Only the long line to the middle of the galaxy lights up white
+      for (const r of rays) { if (r.left > 0 && (r.next -= dt) <= 0) { r.next = r.per; r.left--; const v = .2 * .84 ** r.n++; r.sv += 2.6 * .84 ** r.n; if (r.lit) { r.run.push(0); r.hot = 1; } const [X, Y] = this.out('stars', r.b[0], r.b[1]); S.bell(57 + r.m, v, this.pan(X), 1.9); S.tick(v * .6, 2400 + r.m * 60, this.pan(X)); if (!r.lit) continue; if (r.n === 1) this.pops('stars', r.b[0], r.b[1], r.c, 'star', 3); else G.pop(X, Y, 3 + M.random() * 3, r.c, 'star'); } if (!r.left) r.hot = M.max(0, r.hot - dt * .9); r.run = r.run.map(v => v + dt * (190 + r.L) / r.L * .8).filter(v => v < 1 || false); }
+      for (const r of rays) { r.sv += (-r.st * 320 - r.sv * 9) * dt; r.st = cl(r.st + r.sv * dt, -.05, .16); } at('stars', () => this.map(rays, t));
       // hydrogen, both ways up: flip one, and the light it lets go flips the other
       if (this.photon) { const q = this.photon; q.f += dt * 1.6; if (q.f >= 1) { this.photon = null; this.flip(1 - q.i); } }
       this.waves = this.waves.filter(w => (w.a -= dt * .75) > 0 && (w.r += dt * 34)); at('atom', () => { for (const w of this.waves) for (let i = 0; i < 3; i++) { circ(this.atoms[w.i].x, 813, w.r - i * 6); if (w.r - i * 6 > 20) { pen.globalAlpha = w.a * .8; ink(w.c, 1.6); pen.globalAlpha = 1; } }
@@ -150,9 +149,8 @@ window.makeVoyager = G => {
       x.globalAlpha = 1;
     },
     map(list, t) { // the pulsar map
-      for (const r of list) { const [ux, uy] = r.u, X = s => r.a[0] + ux * s, Y = s => r.a[1] + uy * s, on = r.hot > .02; const go = (q, A, B, w) => { const vx = B[0] - A[0], vy = B[1] - A[1], l = M.hypot(vx, vy), a = vx / l, b = vy / l; pen.beginPath(); for (const [p, e] of q.s) { pen.moveTo(A[0] + a * p, A[1] + b * p); pen.lineTo(A[0] + a * e, A[1] + b * e); } for (const s of q.t) { let k = 2.8; for (const v of r.run) k += 5 * M.max(0, 1 - M.abs(s - r.L * (1 - v)) / 16); pen.moveTo(A[0] + a * s - b * k, A[1] + b * s + a * k); pen.lineTo(A[0] + a * s + b * k, A[1] + b * s - a * k); } if (on) { pen.globalAlpha = 1; ink(INK, w); pen.globalAlpha = r.hot; ink(r.c, w * 1.7); pen.globalAlpha = 1; } else ink(INK, w); };
+      for (const r of list) { const [ux, uy] = r.u, X = s => r.a[0] + ux * s, Y = s => r.a[1] + uy * s, on = r.lit && r.hot > .02, z = 1 + (r.st || 0) * (G.still ? .3 : 1), pull = ([a, b]) => [298.3 + (a - 298.3) * z, 701.2 + (b - 701.2) * z]; const go = (q, A, B, w) => { A = pull(A); B = pull(B); const vx = B[0] - A[0], vy = B[1] - A[1], l = M.hypot(vx, vy), a = vx / l, b = vy / l; pen.beginPath(); for (const [p, e] of q.s) { pen.moveTo(A[0] + a * p * z, A[1] + b * p * z); pen.lineTo(A[0] + a * e * z, A[1] + b * e * z); } for (const s0 of q.t) { const s = s0 * z; let k = 2.8; for (const v of r.run) k += 5 * M.max(0, 1 - M.abs(s - r.L * (1 - v)) / 16); pen.moveTo(A[0] + a * s - b * k, A[1] + b * s + a * k); pen.lineTo(A[0] + a * s + b * k, A[1] + b * s - a * k); } if (on) { pen.globalAlpha = 1; ink(INK, w); pen.globalAlpha = r.hot; ink(r.c, w * 1.7); pen.globalAlpha = 1; } else ink(INK, w); };
         go(r, r.a, r.b, .8); if (r.twin) go(r.twin, r.twin.a, r.twin.b, .8); for (const v of r.run) { const s = r.L * (1 - v); circ(X(s), Y(s), 4.6); fill(r.c); circ(X(s), Y(s), 2); fill('#fff'); } }
-      if (this.core > .02) for (let i = 3; i >= 0; i--) { circ(298.3, 701.2, this.core * (4 + i * 5)); fill(hot(i + 2), this.core * .8); }
     },
     arm() { // the cartridge from above
       const X = v => 340 + v / 9, Y = v => 230 + v / 9, A = [], R = (a, b, c, d) => { pen.beginPath(); pen.rect(X(a), Y(b), (c - a) / 9, (d - b) / 9); }; for (const r of [11.6, 9]) { pen.beginPath(); pen.ellipse(X(203), Y(215), r, 11.5 * (r > 10 ? 1 : .8), 0, 0, TAU); fill(SKY); ink(INK, .8); }
@@ -165,7 +163,7 @@ window.makeVoyager = G => {
       pen.beginPath(); pen.moveTo(X(572), Y(200)); pen.lineTo(X(572), Y(66)); pen.quadraticCurveTo(X(596), Y(26), X(618), Y(50)); pen.quadraticCurveTo(X(636), Y(66), X(652), Y(50)); pen.quadraticCurveTo(X(676), Y(26), X(700), Y(66)); pen.lineTo(X(700), Y(200)); pen.lineTo(X(668), Y(248)); pen.lineTo(X(602), Y(248)); pen.closePath(); fill(SKY); ink();
       pen.beginPath(); pen.moveTo(X(578), Y(210)); pen.bezierCurveTo(X(580), Y(76), X(692), Y(76), X(694), Y(210)); ink(INK, .9); pen.beginPath(); pen.rect(X(602), Y(176), 7.4, 8); fill(SKY); ink(INK, .9); pen.beginPath(); pen.rect(X(618), Y(176), 3.9, 9); fill(SKY); ink(INK, .9); L(X(622), Y(258), X(635), Y(284), X(650), Y(258)); ink(INK, .9);
     },
-    icon(c, h) { const [p, k, w] = [pen, k0, lw], a = this.core; this.core = 0; pen = c; c.save(); c.translate(h * 1.06, h); c.scale(h / 170, h / 170); c.translate(-298.3, -701.2); k0 = h / 170; lw = 3; c.lineCap = 'round'; this.map(rays.map((r, i) => ({ ...r, run: [], hot: i % 2 ? 1 : 0 })), 0); c.restore(); this.core = a; pen = p; k0 = k; lw = w; }
+    icon(c, h) { const [p, k, w] = [pen, k0, lw]; pen = c; c.save(); c.translate(h * 1.06, h); c.scale(h / 170, h / 170); c.translate(-298.3, -701.2); k0 = h / 170; lw = 3; c.lineCap = 'round'; this.map(rays.map((r, i) => ({ ...r, run: [], st: 0, hot: 1 })), 0); c.restore(); pen = p; k0 = k; lw = w; }
   };
   return me;
 };
