@@ -7,16 +7,20 @@ window.STATS = (() => {
   const fresh = () => ({ id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), own: tidy(), others: tidy(), acct: null });
   let me = fresh(), where = null, home = null, box = null, off = null, busy = false, sent = '', again = 0, tell = () => {};
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (_) {} };
-  function read() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o.id === 'string') { const was = me.id; me = { id: o.id, own: tidy(o.own), others: tidy(o.others), acct: o.acct && o.acct.key ? { key: String(o.acct.key), id: String(o.acct.id || o.acct.key), name: String(o.acct.name) } : null }; return was !== me.id; } } catch (_) {} return false; }
+  function read() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o.id === 'string') { const was = me.id; me = { id: o.id, own: tidy(o.own), others: tidy(o.others), acct: o.acct && o.acct.key ? { key: String(o.acct.key), id: String(o.acct.id || o.acct.key), name: String(o.acct.name), pic: String(o.acct.pic || '') } : null }; return was !== me.id; } } catch (_) {} return false; }
   read();
   async function send() { // one save at a time, and only when something changed
     if (!box || busy || !some(me.own)) return; const now = JSON.stringify(me.own), to = box, id = me.id; if (id + now === sent) return; busy = true;
     try { await to.doc(id).set(JSON.parse(now)); sent = id + now; again = 0; } catch (_) { if (again++ < 4) setTimeout(send, 4000 * again); busy = false; return; }
     busy = false; send();
   }
+  let picking = 0; // the profile picture: just the name of one in faces.js
+  const faceOf = async id => { if (where.face) return String(await where.face(id) || ''); const q = await where.doc('faces/' + id).get(); return q.exists ? String(q.data().pic || '') : ''; };
+  async function setFace(pic) { const a = me.acct; if (!a) return ''; const was = a.pic, turn = ++picking; a.pic = pic; keep(); tell(); try { await ready; if (!where) throw { code: 'no store' }; await soon(where.face ? where.face(a.id, pic) : where.doc('faces/' + a.id).set({ pic })); return ''; } catch (e) { if (picking === turn && me.acct && me.acct.id === a.id) { me.acct.pic = was; keep(); tell(); } return why(e) === 'nostore' ? 'nochange' : why(e); } finally { if (picking === turn) picking = 0; } }
   function attach() { // listen to the slips that make up this total
     if (off) off(); off = null; if (!where) return; box = me.acct ? where.collection('accounts/' + me.acct.id + '/devices') : home; if (!box) return;
     if (me.acct && where.nameOf) { const a = me.acct; where.nameOf(a.id).then(async v => { if (!v || v === a.name) return; const q = await where.doc('accounts/' + keyOf(v)).get(); if (q.exists && (q.data().id || keyOf(v)) === a.id && me.acct === a && v !== a.name) { me.acct = { ...a, name: v, key: keyOf(v) }; keep(); tell(); } }).catch(() => {}); } // renamed on another device
+    if (me.acct) { const a = me.acct; faceOf(a.id).then(p => { if (me.acct && me.acct.id === a.id && p && p !== me.acct.pic && !picking) { me.acct.pic = p; keep(); tell(); } }).catch(() => {}); } // chosen on another device
     off = box.onSnapshot(q => { if (q.metadata.fromCache) return; const o = tidy(); q.docs.forEach(d => { const v = tidy(d.data()); if (d.id !== me.id) KINDS.forEach(k => { o[k] += v[k]; }); else me.own = most(me.own, v); }); me.others = o; keep(); }, () => {}); send();
   }
   const total = k => me.own[k] + me.others[k], seen = each(total);
@@ -35,7 +39,7 @@ window.STATS = (() => {
     if (where.hello) await soon(where.hello(id, name)).catch(() => {}); const to = where.collection('accounts/' + id + '/devices'), have = Object.fromEntries((await soon(to.get())).docs.map(d => [d.id, tidy(d.data())])), old = !me.acct && home ? (await soon(home.get())).docs : [], bring = {}; old.forEach(d => { bring[d.id] = tidy(d.data()); });
     bring[me.id] = most(bring[me.id] || tidy(), me.own); for (const s in bring) { const v = most(have[s] || tidy(), bring[s]); if (some(v) && JSON.stringify(v) !== JSON.stringify(have[s])) await soon(to.doc(s).set(v)); have[s] = v; }
     for (const d of old) try { await soon(home.doc(d.id).delete()); } catch (_) {}
-    me.own = most(have[me.id], me.own); me.others = each(k => Object.keys(have).reduce((a, s) => a + (s === me.id ? 0 : have[s][k]), 0)); me.acct = { key, id, name }; keep(); attach(); tell();
+    me.own = most(have[me.id], me.own); me.others = each(k => Object.keys(have).reduce((a, s) => a + (s === me.id ? 0 : have[s][k]), 0)); me.acct = { key, id, name, pic: '' }; keep(); attach(); tell();
   }
   async function enter(isNew, name, pin) { // '' when it worked, or what went wrong
     name = clean(name); const c = letters(name); if (c < 3) return 'short'; if (c > 10) return 'long'; if (!/^\d{3}$/.test(pin)) return 'pin';
@@ -54,14 +58,14 @@ window.STATS = (() => {
     name = clean(name); const c = letters(name); if (c < 3) return 'short'; if (c > 10) return 'long'; if (!/^\d{3}$/.test(pin)) return 'pin';
     const r = await mine(pin), { key: old, id } = me.acct, key = keyOf(name), to = where.doc('accounts/' + key), rec = { name, pin: pinOf(key, pin), id };
     if (key === old) await soon(to.set({ ...rec, was: r.pin })); else { const q = await soon(to.get()); if (q.exists && q.data().id !== id) return 'used'; await soon(to.set(q.exists ? { ...rec, was: q.data().pin } : rec)); }
-    if (where.hello) await soon(where.hello(id, name)); me.acct = { key, id, name }; keep(); tell(); if (key !== old) { const was = where.doc('accounts/' + old); await soon(was.set({ ...r, was: r.pin, gone: true })).then(() => soon(was.delete())).catch(() => {}); } // only someone with the passcode may mark a record as gone, and only a marked one can be removed
+    if (where.hello) await soon(where.hello(id, name)); me.acct = { key, id, name, pic: me.acct.pic }; keep(); tell(); if (key !== old) { const was = where.doc('accounts/' + old); await soon(was.set({ ...r, was: r.pin, gone: true })).then(() => soon(was.delete())).catch(() => {}); } // only someone with the passcode may mark a record as gone, and only a marked one can be removed
   });
   async function leave() { // log out: this device starts a clean slip, the account keeps everything
     if (!me.acct) return ''; try { if (some(me.own)) { if (!box) throw { code: 'slow' }; await soon(box.doc(me.id).set({ ...me.own })); } } catch (e) { return 'offline'; }
     me = fresh(); sent = ''; keep(); attach(); KINDS.forEach(k => { seen[k] = 0; }); tell(); return '';
   }
   return { total, seen, add(k) { if (read()) { attach(); tell(); } me.own[k]++; keep(); send(); }, // seen: the number last shown in the collection, so it can count up from there
-    who: () => me.acct && me.acct.name, create: (a, b) => enter(true, a, b), login: (a, b) => enter(false, a, b), leave, check, repin, rename, changed(f) { tell = f; } };
+    face: () => me.acct ? me.acct.pic || '' : '', setFace, who: () => me.acct && me.acct.name, create: (a, b) => enter(true, a, b), login: (a, b) => enter(false, a, b), leave, check, repin, rename, changed(f) { tell = f; } };
 })();
 // The Arakanian digits 0 to 9, traced from the user's own font: [left, bottom, right, top], outline (y points up).
 window.ARK = [
