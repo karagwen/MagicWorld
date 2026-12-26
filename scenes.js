@@ -743,7 +743,7 @@ window.makeScenes = (G) => {
 
   { // ribbon frame: a magic mirror, and a room inside a room inside a room
     name: 'Ribbon frame', camera: 1, peek: [['frame'], 846, 1200, 92],
-    bg: ['#5cc4bd', '#1c7f86'], root: 52, box: [846, 1306, 400, 330], n: 0, k: 0, q: 0, z: 0,
+    bg: ['#fbf8f0', '#fbf8f0'], clean: 1, own: 1, root: 52, box: [846, 1306, 400, 330], n: 0, k: 0, q: 0, z: 0,
     down(p) { if (near(p, 846, 1306) > 260) return false; const C = window.CAMERA, st = C.state();
       if (C.can && !this.n && C.inGlass((p.x - 646) * 2.2, (p.y - 1139) * 2.2) || st !== 'off' && C.inGlass((p.x - 646) * 2.2, (p.y - 1139) * 2.2)) { this.id = p.id; this.x0 = p.X; return; } // the glass: let go to look into it, or swipe for another look
       this.vq = 3.2; S.tick(.3, 1700, pan(p));
@@ -752,7 +752,7 @@ window.makeScenes = (G) => {
     up(p) { if (p.id !== this.id) return; this.id = null; const C = window.CAMERA, d = p.X - this.x0; if (C.state() === 'off') { this.vq = 2; C.start(); } else if (C.state() === 'live') C.next(d > 24 ? -1 : 1); },
     draw(t, dt) {
       const C = window.CAMERA; this.k += (this.n - this.k) * M.min(1, dt * 6); sp(this, 'q', 0, 120, 6, dt); const tw = M.sin(t * .5) * .06 + this.q * .06, up = C.state() !== 'off'; this.z += ((up ? 1 : 0) - this.z) * (G.still ? 1 : M.min(1, dt * 6));
-      about(846, 1306, () => ctx.scale(1 + this.q * .05 + this.z * .13, 1 + this.q * .05 + this.z * .13)); D('frame'); ctx.translate(646, 1139); ctx.scale(1 / 2.2, 1 / 2.2); C.draw(ctx, G, this.k, tw, t, dt);
+      about(846, 1306, () => ctx.scale(1 + this.q * .05 + this.z * .13, 1 + this.q * .05 + this.z * .13)); D('frame', { sh: 0 }); ctx.translate(646, 1139); ctx.scale(1 / 2.2, 1 / 2.2); C.draw(ctx, G, this.k, tw, t, dt);
       const m = ctx.getTransform(), r = ctx.canvas.width / G.size().W; this.at = { b: (m.d * 690 + m.f) / r, r: (m.a * 850 + m.e) / r, y: (m.d * 330 + m.f) / r }; ctx.globalAlpha = 1;
     } },
 
