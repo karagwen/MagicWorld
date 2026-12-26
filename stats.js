@@ -28,7 +28,7 @@ window.STATS = (() => {
     if (window.CLOUD) { where = window.CLOUD; attach(); return; } if (!window.claude || !window.claude.use) return; const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), id = user && await user.id(); if (!db) return;
     where = db; if (id) home = db.collection('data/users/' + id); attach();
   } catch (_) {} })();
-  document.addEventListener('visibilitychange', () => { again = 0; send(); });
+  document.addEventListener('visibilitychange', () => { again = 0; send(); }); addEventListener('online', () => { again = 0; send(); }); // back from somewhere without a signal
 
   // ---- accounts. Not a safe: a name and three digits, for friends
   const letters = s => window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(s)].length : [...s].length, clean = s => String(s).normalize('NFC').replace(/\s+/g, ' ').trim();
