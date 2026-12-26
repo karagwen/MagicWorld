@@ -1,17 +1,17 @@
 // The magic mirror in the ribbon frame: the camera, live, behind the glass, with a few looks to choose from, and a photo to keep.
-// Everything happens on the phone itself. No picture is ever sent anywhere, unless the player shares it. The camera is on only while the mirror is.
+// Everything happens on the phone itself. No picture is ever sent anywhere, unless the player shares it. The camera is on only while the mirror is: it wakes by itself when you walk up to it, if you have allowed it before, and sleeps when you leave.
 window.CAMERA = (() => {
   const M = Math, TAU = M.PI * 2, KEY = 'tiny-ink-camera', can = !window.claude && window.isSecureContext && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
   const GLASS = [202,244,201,253,208,256,209,266,202,278,202,287,208,291,214,299,214,307,209,315,209,323,218,331,220,340,210,353,210,360,220,372,219,378,211,388,211,397,219,408,219,418,213,425,212,437,219,444,220,450,219,454,214,460,214,470,221,475,224,481,224,488,215,500,215,507,220,512,225,522,224,531,215,540,215,550,223,563,216,575,216,583,221,588,224,599,222,609,215,618,215,626,221,629,229,639,235,639,242,632,254,631,262,634,267,643,274,643,280,639,283,634,294,629,307,635,311,644,319,644,326,637,339,636,342,634,345,637,352,639,354,642,363,642,370,637,386,639,393,650,402,650,411,640,419,636,432,641,435,646,443,646,458,635,468,637,478,646,488,646,494,641,498,641,504,637,509,637,524,648,533,647,543,641,552,641,567,648,577,648,594,641,601,641,615,648,619,655,627,655,636,646,649,640,660,644,667,652,674,652,680,645,680,635,675,621,678,612,687,605,687,597,680,584,684,572,684,561,678,556,675,547,680,537,688,529,688,521,684,516,685,507,690,500,690,487,686,483,685,477,691,466,691,459,685,454,685,443,691,431,691,421,686,416,685,411,681,406,687,393,687,386,681,380,679,371,687,359,687,348,680,340,679,331,682,324,682,315,672,308,668,301,671,288,670,277,663,275,655,267,655,265,642,265,637,269,626,270,611,261,601,261,590,266,574,261,557,262,552,265,536,264,530,260,515,260,509,263,500,263,492,258,470,259,461,253,444,255,440,252,435,252,428,246,418,247,408,254,399,254,393,250,384,250,373,256,369,256,361,253,356,245,347,245,344,248,334,252,329,250,324,243,314,243,306,251,299,252,295,249,293,242,283,242,272,252,262,253,254,250,251,238,243,238,238,248,234,251,224,251,218,247,215,247,212,241,205,241]; // the edge of the glass, in pixels of the frame drawing
   let X0 = 1e9, Y0 = 1e9, X1 = 0, Y1 = 0; const path = new Path2D(); for (let i = 0; i < GLASS.length; i += 2) { const x = GLASS[i], y = GLASS[i + 1]; path[i ? 'lineTo' : 'moveTo'](x, y); X0 = M.min(X0, x); X1 = M.max(X1, x); Y0 = M.min(Y0, y); Y1 = M.max(Y1, y); } path.closePath();
   const GW = X1 - X0, GH = Y1 - Y0, sheet = (w, h, often) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', often ? { willReadFrequently: true } : undefined); };
   const LW = 448, LH = M.round(LW * GH / GW), glass = sheet(LW, LH), store = { get: () => { try { return localStorage.getItem(KEY); } catch (_) {} }, set: v => { try { localStorage.setItem(KEY, v); } catch (_) {} } };
-  let state = 'off', stream = null, turn = 0, look = 0, photo = null, file = null, count = 0, beat = 0, flash = 0, skip = 0, art = null, slide = 0, seen = null, shines = [], shineT = 0, inkCut = 0;
+  let state = 'off', stream = null, turn = 0, look = 0, photo = null, file = null, count = 0, beat = 0, flash = 0, skip = 0, art = null, slide = 0, seen = null, met = false, nap = false, shines = [], shineT = 0, inkCut = 0;
 
   // ---- asking. Once, as the game opens, so that it never interrupts later
   const want = () => navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } } }), off = s => s && s.getTracks().forEach(t => t.stop());
   async function ask() {
-    if (!can || store.get() === 'no') return; try { const p = await navigator.permissions.query({ name: 'camera' }); if (p.state !== 'prompt') return; } catch (_) {}
+    if (!can || store.get() === 'no') return; try { const p = await navigator.permissions.query({ name: 'camera' }); if (p.state === 'granted') store.set('yes'); if (p.state !== 'prompt') return; } catch (_) {}
     try { off(await want()); store.set('yes'); } catch (e) { if (e && e.name === 'NotAllowedError') store.set('no'); } // a no is a no: we don't ask at the door again, but touching the glass still can
   }
   if (can) addEventListener('load', () => Promise.resolve(window.FRESH).then(() => setTimeout(ask, 300)));
@@ -25,7 +25,8 @@ window.CAMERA = (() => {
     face();
   }
   function stop() { turn++; off(stream); stream = null; video.srcObject = null; state = 'off'; photo = file = null; count = 0; face(); }
-  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) { if (state === 'shot') { off(stream); stream = null; } else stop(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && stream) { if (state === 'shot') { off(stream); stream = null; } else { stop(); nap = true; } } else if (!document.hidden && nap) { nap = false; if (seen && state === 'off') wake(); } });
+  const wake = () => { if (can && state === 'off' && store.get() === 'yes') start(); };
 
   // ---- the looks
   function eye(c, w, h) { const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return false; const k = M.max(w / vw, h / vh), sw = w / k, sh = h / k; c.save(); c.translate(w, 0); c.scale(-1, 1); c.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h); c.restore(); return true; } // the right way round for a mirror
@@ -99,7 +100,7 @@ window.CAMERA = (() => {
   return {
     can, start, next, draw, state: () => state, look: () => LOOKS[look].name, file: () => file, ask,
     inGlass: (x, y) => x > X0 && x < X1 && y > Y0 && y < Y1,
-    show(v, under) { if (v !== seen) { seen = v; bar.classList.toggle('on', v); bar.inert = !v; } if (v && under) { const wide = innerWidth > innerHeight * 1.2; bar.classList.toggle('side', wide); bar.style.top = (wide ? under.y : M.min(under.b + 12, innerHeight - 172)) + 'px'; bar.style.left = wide ? under.r + 14 + 'px' : '0'; } },
-    leave() { if (state !== 'off') stop(); say(''); }
+    show(v, under) { if (v !== seen) { seen = v; bar.classList.toggle('on', v); bar.inert = !v; if (v && !met) { met = true; wake(); } } if (v && under) { const wide = innerWidth > innerHeight * 1.2; bar.classList.toggle('side', wide); bar.style.top = (wide ? under.y : M.min(under.b + 12, innerHeight - 172)) + 'px'; bar.style.left = wide ? under.r + 14 + 'px' : '0'; } },
+    leave() { met = nap = false; if (state !== 'off') stop(); say(''); }
   };
 })();

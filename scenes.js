@@ -744,8 +744,8 @@ window.makeScenes = (G) => {
   { // ribbon frame: a magic mirror, and a room inside a room inside a room
     name: 'Ribbon frame', camera: 1, peek: [['frame'], 846, 1200, 92],
     bg: ['#fbf8f0', '#fbf8f0'], clean: 1, own: 1, root: 52, box: [846, 1306, 400, 330], n: 0, k: 0, q: 0, z: 0,
-    down(p) { if (near(p, 846, 1306) > 260) return false; const C = window.CAMERA, st = C.state();
-      if (C.can && !this.n && C.inGlass((p.x - 646) * 2.2, (p.y - 1139) * 2.2) || st !== 'off' && C.inGlass((p.x - 646) * 2.2, (p.y - 1139) * 2.2)) { this.id = p.id; this.x0 = p.X; return; } // the glass: let go to look into it, or swipe for another look
+    down(p) { if (near(p, 846, 1306) > 260) return false; const C = window.CAMERA;
+      if (C.can && C.inGlass((p.x - 646) * 2.2, (p.y - 1139) * 2.2)) { this.id = p.id; this.x0 = p.X; return; } // the glass: let go to look into it, or swipe for another look
       this.vq = 3.2; S.tick(.3, 1700, pan(p));
       if (this.n >= 7) { for (let i = 7; i >= 0; i--) { S.bell(60 + PENT[i], .16, 0, 2, (7 - i) * .07); S.tick(.2, 1200 + i * 300, 0, (7 - i) * .07); } this.n = 0; return; }
       this.n++; for (let e = 0; e < 4; e++) S.bell(60 + PENT[this.n], .3 * .5 ** e, (e % 2 ? 1 : -1) * e * .28, 2.2, e * .23); S.wood(72 + this.n * 2, .22); },
