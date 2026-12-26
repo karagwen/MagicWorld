@@ -741,16 +741,19 @@ window.makeScenes = (G) => {
       about(200, 1497, () => ctx.scale(this.z, this.z)); D('heart');
     } },
 
-  { // ribbon frame: a room inside a room inside a room
-    name: 'Ribbon frame', peek: [['frame'], 846, 1200, 92],
-    bg: ['#5cc4bd', '#1c7f86'], root: 52, box: [846, 1306, 400, 330], n: 0, k: 0, q: 0,
-    down(p) { if (near(p, 846, 1306) > 260) return false; this.vq = 3.2; S.tick(.3, 1700, pan(p));
+  { // ribbon frame: a magic mirror, and a room inside a room inside a room
+    name: 'Ribbon frame', camera: 1, peek: [['frame'], 846, 1200, 92],
+    bg: ['#5cc4bd', '#1c7f86'], root: 52, box: [846, 1306, 400, 330], n: 0, k: 0, q: 0, z: 0,
+    down(p) { if (near(p, 846, 1306) > 260) return false; const C = window.CAMERA, st = C.state();
+      if (C.can && !this.n && C.inGlass((p.x - 646) * 2.2, (p.y - 1139) * 2.2) || st !== 'off' && C.inGlass((p.x - 646) * 2.2, (p.y - 1139) * 2.2)) { this.id = p.id; this.x0 = p.X; return; } // the glass: let go to look into it, or swipe for another look
+      this.vq = 3.2; S.tick(.3, 1700, pan(p));
       if (this.n >= 7) { for (let i = 7; i >= 0; i--) { S.bell(60 + PENT[i], .16, 0, 2, (7 - i) * .07); S.tick(.2, 1200 + i * 300, 0, (7 - i) * .07); } this.n = 0; return; }
       this.n++; for (let e = 0; e < 4; e++) S.bell(60 + PENT[this.n], .3 * .5 ** e, (e % 2 ? 1 : -1) * e * .28, 2.2, e * .23); S.wood(72 + this.n * 2, .22); },
+    up(p) { if (p.id !== this.id) return; this.id = null; const C = window.CAMERA, d = p.X - this.x0; if (C.state() === 'off') { this.vq = 2; C.start(); } else if (C.state() === 'live') C.next(d > 24 ? -1 : 1); },
     draw(t, dt) {
-      this.k += (this.n - this.k) * M.min(1, dt * 6); sp(this, 'q', 0, 120, 6, dt); const tw = M.sin(t * .5) * .09 + this.q * .06;
-      const rec = i => { const a = M.min(1, this.k - i + 1); if (a <= .02) return; ctx.save(); about(847, 1343, () => { ctx.scale(.56, .56); }); ctx.translate(0, 38 * 1); about(847, 1306, () => { ctx.rotate(tw * (i % 2 ? 1 : -1)); ctx.scale(a, a); }); D('frame', { sh: 0, tint: tint('frame', INKS[(i * 3) % 8], 'multiply') }); if (i < 7) rec(i + 1); ctx.restore(); };
-      about(846, 1306, () => ctx.scale(1 + this.q * .05, 1 + this.q * .05)); D('frame'); rec(1);
+      const C = window.CAMERA; this.k += (this.n - this.k) * M.min(1, dt * 6); sp(this, 'q', 0, 120, 6, dt); const tw = M.sin(t * .5) * .06 + this.q * .06, up = C.state() !== 'off'; this.z += ((up ? 1 : 0) - this.z) * (G.still ? 1 : M.min(1, dt * 6));
+      about(846, 1306, () => ctx.scale(1 + this.q * .05 + this.z * .13, 1 + this.q * .05 + this.z * .13)); D('frame'); ctx.translate(646, 1139); ctx.scale(1 / 2.2, 1 / 2.2); C.draw(ctx, G, this.k, tw, t, dt);
+      const m = ctx.getTransform(), r = ctx.canvas.width / G.size().W; this.at = { b: (m.d * 690 + m.f) / r, r: (m.a * 850 + m.e) / r, y: (m.d * 330 + m.f) / r }; ctx.globalAlpha = 1;
     } },
 
   { // long blue star: flick it into a spin

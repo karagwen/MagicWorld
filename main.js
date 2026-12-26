@@ -106,6 +106,7 @@
     });
     if (ran) ran.tick(real, dt, t, !!scenes[cur].kyle, go >= 1); // Kyle on the loose, in front of everything
     PEDAL.show(PEDAL.isOn() || (go >= 1 && !!scenes[cur].pedal)); PEDAL.tick(); // once switched on, it comes along to every world
+    CAMERA.show(go >= 1 && !!scenes[cur].camera && !(map && map.isOpen()), scenes[cur].at);
     ACCOUNT.on(go >= 1 && !!scenes[cur].account && !(map && map.isOpen()));
   }
   // scenes set their own alpha while drawing, so fade by veiling with the background
@@ -137,7 +138,7 @@
 
   function step(d) {
     if (go < .75) return;
-    S.boot(); S.hush(); pts.clear(); fx = [];
+    S.boot(); S.hush(); CAMERA.leave(); pts.clear(); fx = [];
     old = cur; cur = (cur + d + scenes.length * 2) % scenes.length;
     go = 0; fresh = false; awake = true; if (ran) ran.left();
     S.root = scenes[cur].root; S.rootTo(scenes[cur].root); S.aside(() => { S.puff(.13, 700, 1);
