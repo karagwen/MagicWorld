@@ -22,10 +22,13 @@ window.CLOUD = (() => {
   return { doc, collection: p => ({ doc: id => doc(p + '/' + id), get: async () => list(await ask(p)), onSnapshot: f => watch(p, f) }), hello: (id, name) => ask('names/' + id, 'PUT', name), nameOf: id => ask('names/' + id), face: (id, pic) => pic ? ask('faces/' + id, 'PUT', pic) : ask('faces/' + id) };
 })();
 
-// A new version of the game? Pick it up when the player comes back to it, never while they are in the middle of something.
+// A new version of the game? Pick it up as the game opens, before anything has been touched, or when the player comes back to it; never while they are in the middle of something.
 (() => {
   const mine = document.documentElement.dataset.build; if (window.claude || !mine || !/^https?:$/.test(location.protocol)) return; let next = '', asked = 0;
   const look = async () => { if (Date.now() - asked < 60000) return; asked = Date.now(); try { const m = /data-build="(\w+)"/.exec(await (await fetch('index.html?t=' + asked, { cache: 'no-store' })).text()); if (m && m[1] !== mine) next = m[1]; } catch (_) {} };
   const swap = () => { try { if (!next || (window.PEDAL && PEDAL.holding()) || (window.CAMERA && CAMERA.state() !== 'off') || sessionStorage.getItem('tiny-ink-build') === next) return; sessionStorage.setItem('tiny-ink-build', next); location.replace(location.pathname + '?v=' + next); } catch (_) {} };
-  document.addEventListener('visibilitychange', async () => { if (document.hidden) return; await look(); swap(); }); setInterval(look, 600000); setTimeout(look, 5000);
+  document.addEventListener('visibilitychange', async () => { if (document.hidden) return; await look(); swap(); }); setInterval(look, 600000);
+  let touched = false; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { touched = true; }, { capture: true, once: true });
+  window.FRESH = Promise.race([look().then(() => { if (!next || touched) return; swap(); return new Promise(r => setTimeout(r, 4000)); }), new Promise(r => setTimeout(r, 5000))]); // a phone may open an old saved copy: change it at the door. Whoever wants to ask the player something waits for this
+  addEventListener('pageshow', e => { if (e.persisted) look().then(swap); });
 })();

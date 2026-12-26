@@ -14,7 +14,7 @@ window.CAMERA = (() => {
     if (!can || store.get() === 'no') return; try { const p = await navigator.permissions.query({ name: 'camera' }); if (p.state !== 'prompt') return; } catch (_) {}
     try { off(await want()); store.set('yes'); } catch (e) { if (e && e.name === 'NotAllowedError') store.set('no'); } // a no is a no: we don't ask at the door again, but touching the glass still can
   }
-  if (can) addEventListener('load', () => setTimeout(ask, 300));
+  if (can) addEventListener('load', () => Promise.resolve(window.FRESH).then(() => setTimeout(ask, 300)));
 
   // ---- on and off
   const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.setAttribute('playsinline', ''); video.setAttribute('muted', ''); video.setAttribute('aria-hidden', 'true'); video.className = 'eye';
