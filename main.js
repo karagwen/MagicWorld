@@ -35,14 +35,14 @@
   // the turning moth: loaded quietly after start-up
   let moth = null;
   function loadMoth() {
-    const s = document.createElement('script'); s.src = 'moth.js';
+    const s = document.createElement('script'); s.src = 'moth.js' + (window.VER || '');
     s.onload = () => { const A = window.MOTH, im = f => new Promise(r => { const i = new Image(); i.onload = () => r({ x: f.x, y: f.y, w: f.w, h: f.h, i }); i.src = f.src; });
       Promise.all([Promise.all(A.frames.map(im)), Promise.all(A.green.map(im))]).then(([frames, green]) => { moth = { k: A.k, frames, green }; window.MOTH = null; }); };
     document.body.append(s);
   }
   let chess = null; // the glitter boards, fetched the same way
   function loadChess() {
-    const s = document.createElement('script'); s.src = 'chess.js';
+    const s = document.createElement('script'); s.src = 'chess.js' + (window.VER || '');
     s.onload = () => { const A = window.CHESS, im = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; }), n = Object.keys(A.boards);
       Promise.all([im(A.sky), ...n.map(k => im(A.boards[k]))]).then(([sky, ...b]) => { chess = { ...A, sky, boards: Object.fromEntries(n.map((k, i) => [k, b[i]])) }; window.CHESS = null; }); };
     document.body.append(s);

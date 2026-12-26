@@ -1,6 +1,6 @@
 // What you have caught so far. Kept on this device at once, then online: in the account you are logged in to, or, before that, in your own private corner of the page's store.
 // Counts are kept as slips, one per device, that only ever go up; a total is all of its slips together, so two devices can never undo each other.
-// Everything that talks to the online store is in this file: where = the store, accounts/<key> = { name, pin }, accounts/<key>/devices/<slip> = { star, kyle }.
+// Everything that talks to the online store is in this file: in Claude the store is the page's own, on the website it is cloud.js. accounts/<key> = { name, pin }, accounts/<key>/devices/<slip> = { star, kyle }.
 window.STATS = (() => {
   const KEY = 'tiny-ink-stats', KINDS = ['star', 'kyle'], n = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0; // add a new thing to collect here
   const each = f => Object.fromEntries(KINDS.map(k => [k, f(k)])), tidy = o => each(k => n(o && o[k])), most = (a, b) => each(k => Math.max(a[k], b[k])), some = o => KINDS.some(k => o[k]);
@@ -16,11 +16,11 @@ window.STATS = (() => {
   }
   function attach() { // listen to the slips that make up this total
     if (off) off(); off = null; if (!where) return; box = me.acct ? where.collection('accounts/' + me.acct.key + '/devices') : home; if (!box) return;
-    off = box.onSnapshot(q => { if (q.metadata.fromCache) return; const o = tidy(); q.docs.forEach(d => { const v = tidy(d.data()); if (d.id !== me.id) KINDS.forEach(k => { o[k] += v[k]; }); }); me.others = o; keep(); }, () => {}); send();
+    off = box.onSnapshot(q => { if (q.metadata.fromCache) return; const o = tidy(); q.docs.forEach(d => { const v = tidy(d.data()); if (d.id !== me.id) KINDS.forEach(k => { o[k] += v[k]; }); else me.own = most(me.own, v); }); me.others = o; keep(); }, () => {}); send();
   }
   const total = k => me.own[k] + me.others[k], seen = each(total);
   const ready = (async () => { try {
-    if (!window.claude || !window.claude.use) return; const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), id = user && await user.id(); if (!db) return;
+    if (window.CLOUD) { where = window.CLOUD; attach(); return; } if (!window.claude || !window.claude.use) return; const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]), id = user && await user.id(); if (!db) return;
     where = db; if (id) home = db.collection('data/users/' + id); attach();
   } catch (_) {} })();
   document.addEventListener('visibilitychange', () => { again = 0; send(); });
@@ -34,7 +34,7 @@ window.STATS = (() => {
     const to = where.collection('accounts/' + key + '/devices'), have = Object.fromEntries((await soon(to.get())).docs.map(d => [d.id, tidy(d.data())])), old = !me.acct && home ? (await soon(home.get())).docs : [], bring = {}; old.forEach(d => { bring[d.id] = tidy(d.data()); });
     bring[me.id] = most(bring[me.id] || tidy(), me.own); for (const id in bring) { const v = most(have[id] || tidy(), bring[id]); if (some(v) && JSON.stringify(v) !== JSON.stringify(have[id])) await soon(to.doc(id).set(v)); have[id] = v; }
     for (const d of old) try { await soon(home.doc(d.id).delete()); } catch (_) {}
-    me.own = most(have[me.id], me.own); me.others = each(k => Object.keys(have).reduce((a, id) => a + (id === me.id ? 0 : have[id][k]), 0)); me.acct = { key, name }; keep(); attach(); tell();
+    me.own = most(have[me.id], me.own); me.others = each(k => Object.keys(have).reduce((a, id) => a + (id === me.id ? 0 : have[id][k]), 0)); me.acct = { key, name }; keep(); attach(); tell(); if (where.hello) where.hello(key, name).catch(() => {});
   }
   async function enter(isNew, name, pin) { // '' when it worked, or what went wrong
     name = clean(name); const c = letters(name); if (c < 3) return 'short'; if (c > 10) return 'long'; if (!/^\d{3}$/.test(pin)) return 'pin';

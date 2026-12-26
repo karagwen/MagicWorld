@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "accounts": {
+      "$key": {
+        ".read": true,
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['name', 'pin'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length < 200" },
+        "pin": { ".validate": "newData.isString() && newData.val().length < 40" },
+        "$other": { ".validate": false }
+      }
+    },
+    "names": {
+      ".read": true,
+      "$key": { ".write": "newData.exists()", ".validate": "newData.val() === root.child('accounts').child($key).child('name').val()" }
+    },
+    "tally": {
+      ".read": true,
+      "$key": {
+        "$slip": {
+          ".write": "newData.exists() && root.child('accounts').child($key).exists()",
+          "$kind": { ".validate": "newData.isNumber() && newData.val() < 10000000 && newData.val() >= 0 && (!data.exists() || newData.val() >= data.val())" }
+        }
+      }
+    },
+    "faces": {
+      ".read": true,
+      "$key": { ".write": "root.child('accounts').child($key).exists()", ".validate": "newData.isString() && newData.val().length < 300000" }
+    },
+    "live": {
+      ".read": true,
+      "$key": {
+        ".write": "root.child('accounts').child($key).exists()",
+        "$thing": { ".validate": "newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length < 200)" }
+      }
+    }
+  }
+}
