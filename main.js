@@ -60,6 +60,21 @@
     const s = scenes[i], g = ctx.createRadialGradient(W * .42, H * .36, 0, W * .5, H * .5, Math.hypot(W, H) * .62);
     g.addColorStop(0, s.bg[0]); g.addColorStop(1, s.bg[1]); ctx.globalAlpha = al; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   }
+  // the strip behind the phone's clock takes the page's own colour, so the page wears the colour at the top of the world
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.length < 5 ? h[(i + 1) / 2] + h[(i + 1) / 2] : h.slice(i, i + 2), 16)), themed = document.querySelector('meta[name=theme-color]'), dab = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); let worn = '', dabbed = 0, sky = null; dab.canvas.width = 9; dab.canvas.height = 1;
+  function topOf(i) { // where the background's gradient has got to at the top middle of the screen
+    const [a, b] = scenes[i].bg.map(rgb), R1 = Math.hypot(W, H) * .62, X = W * .08, Y = -H * .36, cx = W * .08, cy = H * .14, A = cx * cx + cy * cy - R1 * R1, B = X * cx + Y * cy, k = Math.min(1, (B - Math.sqrt(B * B - A * (X * X + Y * Y))) / A); return a.map((v, j) => v + (b[j] - v) * k);
+  }
+  function wear(e) {
+    let c;
+    if (go < 1 && old >= 0) { const a = sky || topOf(old), b = topOf(cur); c = a.map((v, j) => v + (b[j] - v) * e); dabbed = 0; }
+    else if (!scenes[cur].own) { sky = null; c = topOf(cur); }
+    else { // it paints its own sky: look at what is really there, now and then
+      if (t < dabbed && sky) return; dabbed = t + .3; dab.drawImage(cv, 0, 0, cv.width, Math.max(1, 6 * dpr), 0, 0, 9, 1); const d = dab.getImageData(0, 0, 9, 1).data, L = []; for (let i = 0; i < 9; i++) L.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+      c = sky = L.sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2])[4];
+    }
+    const s = 'rgb(' + c.map(Math.round).join(', ') + ')'; if (s === worn) return; worn = s; document.documentElement.style.backgroundColor = document.body.style.backgroundColor = s; themed.content = s;
+  }
   function world(i, z, dt) {
     const s = scenes[i], b = s.box, k = fit(i) * z;
     if (s.full) { ctx.save(); ctx.translate(W / 2, H / 2); ctx.scale(Math.max(1, z), Math.max(1, z)); ctx.translate(-W / 2, -H / 2); mats[i] = ctx.getTransform(); s.draw(t, dt); ctx.restore(); return; }
@@ -105,6 +120,7 @@
       ctx.restore(); return true;
     });
     if (ran) ran.tick(real, dt, t, !!scenes[cur].kyle, go >= 1); // Kyle on the loose, in front of everything
+    wear(e);
     PEDAL.show(PEDAL.isOn() || (go >= 1 && !!scenes[cur].pedal)); PEDAL.tick(); // once switched on, it comes along to every world
     CAMERA.show(go >= 1 && !!scenes[cur].camera && !(map && map.isOpen()), scenes[cur].at);
     ACCOUNT.on(go >= 1 && !!scenes[cur].account && !(map && map.isOpen()));

@@ -150,6 +150,13 @@ window.S = (() => {
       ws.curve = c; lp.type = 'lowpass'; lp.frequency.value = 5200; pre.connect(ws); ws.connect(lp); lp.connect(b);
       ms.forEach((m, i) => tone(pre, 'sine', midi(m), t + i * .05, .006, 1.7, v));
     }),
+    // one low note bitten into big steps, which always gets through however few steps there are: the crunch loudens as it is squeezed, not the note
+    grit: ok((m, steps, v = .1, pan = 0) => {
+      const t = ac.currentTime, b = bus(.8, .4, pan), ws = ac.createWaveShaper(), c = new Float32Array(1025), pre = ac.createGain(), lp = ac.createBiquadFilter(), vol = ac.createGain();
+      for (let i = 0; i < 1025; i++) c[i] = Math.round((i / 512 - 1) * steps) / steps;
+      ws.curve = c; lp.type = 'lowpass'; lp.frequency.value = 4200; vol.gain.value = v; pre.connect(ws); ws.connect(lp); lp.connect(vol); vol.connect(b);
+      tone(pre, 'sine', midi(m), t, .006, 1.7, 1); tone(pre, 'sine', midi(m) * 1.004, t, .006, 1.2, .35);
+    }),
     // one notch of a ratchet: press, latch, and a little body
     click: ok((m, v = .5, pan = 0) => {
       const t = ac.currentTime, b = bus(1.1, .12, pan), f = midi(m);

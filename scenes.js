@@ -425,7 +425,9 @@ window.makeScenes = (G) => {
     bg: ['#7be0cd', '#2fa796'], root: 52, box: [553, 600, 930, 980], L: 0, gl: 0,
     P: [1, 7, 13, 24, 42, 70], c: document.createElement('canvas'),
     down(p) { if (p.x < 100 || p.x > 1005 || p.y < 100 || p.y > 1050) return false; this.L = (this.L + 1) % 6; this.gl = 1; const s = [99, 9, 5, 3, 2, 1][this.L]; S.crush([52, 59, 64, 68].map(m => m + this.L * 2 - (this.L ? 0 : 0)), s, .3); for (let i = 0; i < 6; i++) S.tick(.2, 900 + i * 500, R(-.6, .6), i * .028); this.lx = p.x; this.ly = p.y; },
-    move(p) { if (p.down && this.lx && near(p, this.lx, this.ly) > 26) { this.lx = p.x; this.ly = p.y; this.gl = M.max(this.gl, .45); S.tick(.22, 1200 + (1000 - p.y) * 3, pan(p)); if (M.random() < .25) S.crush([64 + PENT[M.random() * 6 | 0]], [99, 9, 5, 3, 2, 1][this.L], .18); } },
+    move(p) { if (p.down && this.lx && near(p, this.lx, this.ly) > 26) { this.lx = p.x; this.ly = p.y; this.gl = M.max(this.gl, .45); S.tick(.22, 1200 + (1000 - p.y) * 3, pan(p)); if (M.random() < .25) { const n = M.random() * 6 | 0; S.crush([64 + PENT[n]], [99, 9, 5, 3, 2, 1][this.L], .18);
+      if (this.L > 2) { const q = n - [3, 7, 11][this.L - 3], o = M.floor(q / 5); S.grit(64 + o * 12 + PENT[q - o * 5], [3, 2, 1][this.L - 3], this.GRIT[this.L - 3], pan(p)); } } } }, // the three chunkiest steps swallow that note, so they get one of their own: lower and lower
+    GRIT: [.13, .14, .11],
     draw(t, dt) {
       this.gl = M.max(0, this.gl - dt * 1.5); const m = CUTS.web, I = img('web'), px = this.P[this.L];
       if (px === 1 && !this.gl) return D('web');
