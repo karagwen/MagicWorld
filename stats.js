@@ -1,13 +1,13 @@
 // What you have caught so far. Kept on this device at once, then online: in the account you are logged in to, or, before that, in your own private corner of the page's store.
 // Counts are kept as slips, one per device, that only ever go up; a total is all of its slips together, so two devices can never undo each other.
-// Everything that talks to the online store is in this file: in Claude the store is the page's own, on the website it is cloud.js. accounts/<key> = { name, pin }, accounts/<key>/devices/<slip> = { star, kyle }.
+// Everything that talks to the online store is in this file: in Claude the store is the page's own, on the website it is cloud.js. accounts/<key> = { name, pin, id }, where the key comes from the username; accounts/<id>/devices/<slip> = { star, kyle }. The id never changes, so a new username keeps everything (the very first accounts have no id: theirs is their first key).
 window.STATS = (() => {
   const KEY = 'tiny-ink-stats', KINDS = ['star', 'kyle'], n = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0; // add a new thing to collect here
   const each = f => Object.fromEntries(KINDS.map(k => [k, f(k)])), tidy = o => each(k => n(o && o[k])), most = (a, b) => each(k => Math.max(a[k], b[k])), some = o => KINDS.some(k => o[k]);
   const fresh = () => ({ id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), own: tidy(), others: tidy(), acct: null });
   let me = fresh(), where = null, home = null, box = null, off = null, busy = false, sent = '', again = 0, tell = () => {};
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (_) {} };
-  function read() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o.id === 'string') { const was = me.id; me = { id: o.id, own: tidy(o.own), others: tidy(o.others), acct: o.acct && o.acct.key ? { key: String(o.acct.key), name: String(o.acct.name) } : null }; return was !== me.id; } } catch (_) {} return false; }
+  function read() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && typeof o.id === 'string') { const was = me.id; me = { id: o.id, own: tidy(o.own), others: tidy(o.others), acct: o.acct && o.acct.key ? { key: String(o.acct.key), id: String(o.acct.id || o.acct.key), name: String(o.acct.name) } : null }; return was !== me.id; } } catch (_) {} return false; }
   read();
   async function send() { // one save at a time, and only when something changed
     if (!box || busy || !some(me.own)) return; const now = JSON.stringify(me.own), to = box, id = me.id; if (id + now === sent) return; busy = true;
@@ -15,7 +15,8 @@ window.STATS = (() => {
     busy = false; send();
   }
   function attach() { // listen to the slips that make up this total
-    if (off) off(); off = null; if (!where) return; box = me.acct ? where.collection('accounts/' + me.acct.key + '/devices') : home; if (!box) return;
+    if (off) off(); off = null; if (!where) return; box = me.acct ? where.collection('accounts/' + me.acct.id + '/devices') : home; if (!box) return;
+    if (me.acct && where.nameOf) { const a = me.acct; where.nameOf(a.id).then(async v => { if (!v || v === a.name) return; const q = await where.doc('accounts/' + keyOf(v)).get(); if (q.exists && (q.data().id || keyOf(v)) === a.id && me.acct === a && v !== a.name) { me.acct = { ...a, name: v, key: keyOf(v) }; keep(); tell(); } }).catch(() => {}); } // renamed on another device
     off = box.onSnapshot(q => { if (q.metadata.fromCache) return; const o = tidy(); q.docs.forEach(d => { const v = tidy(d.data()); if (d.id !== me.id) KINDS.forEach(k => { o[k] += v[k]; }); else me.own = most(me.own, v); }); me.others = o; keep(); }, () => {}); send();
   }
   const total = k => me.own[k] + me.others[k], seen = each(total);
@@ -30,25 +31,37 @@ window.STATS = (() => {
   const mix = (s, seed) => { let a = 0xdeadbeef ^ seed, b = 0x41c6ce57 ^ seed; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); };
   const keyOf = name => { const s = name.toLowerCase(); return 'u' + mix(s, 1) + mix(s, 2); }, pinOf = (key, pin) => mix(key + ':' + pin, 3); // capitals don't matter in a name
   const soon = p => Promise.race([p, new Promise((_, no) => setTimeout(no, 12000, { code: 'slow' }))]), why = e => e && ['no store', 'invalid_argument', 'not_granted', 'revoked', 'capability_disabled'].includes(e.code) ? 'nostore' : 'offline';
-  async function join(key, name) { // everything caught before logging in comes along, slip by slip
-    const to = where.collection('accounts/' + key + '/devices'), have = Object.fromEntries((await soon(to.get())).docs.map(d => [d.id, tidy(d.data())])), old = !me.acct && home ? (await soon(home.get())).docs : [], bring = {}; old.forEach(d => { bring[d.id] = tidy(d.data()); });
-    bring[me.id] = most(bring[me.id] || tidy(), me.own); for (const id in bring) { const v = most(have[id] || tidy(), bring[id]); if (some(v) && JSON.stringify(v) !== JSON.stringify(have[id])) await soon(to.doc(id).set(v)); have[id] = v; }
+  async function join(key, id, name) { // everything caught before logging in comes along, slip by slip
+    if (where.hello) await soon(where.hello(id, name)).catch(() => {}); const to = where.collection('accounts/' + id + '/devices'), have = Object.fromEntries((await soon(to.get())).docs.map(d => [d.id, tidy(d.data())])), old = !me.acct && home ? (await soon(home.get())).docs : [], bring = {}; old.forEach(d => { bring[d.id] = tidy(d.data()); });
+    bring[me.id] = most(bring[me.id] || tidy(), me.own); for (const s in bring) { const v = most(have[s] || tidy(), bring[s]); if (some(v) && JSON.stringify(v) !== JSON.stringify(have[s])) await soon(to.doc(s).set(v)); have[s] = v; }
     for (const d of old) try { await soon(home.doc(d.id).delete()); } catch (_) {}
-    me.own = most(have[me.id], me.own); me.others = each(k => Object.keys(have).reduce((a, id) => a + (id === me.id ? 0 : have[id][k]), 0)); me.acct = { key, name }; keep(); attach(); tell(); if (where.hello) where.hello(key, name).catch(() => {});
+    me.own = most(have[me.id], me.own); me.others = each(k => Object.keys(have).reduce((a, s) => a + (s === me.id ? 0 : have[s][k]), 0)); me.acct = { key, id, name }; keep(); attach(); tell();
   }
   async function enter(isNew, name, pin) { // '' when it worked, or what went wrong
     name = clean(name); const c = letters(name); if (c < 3) return 'short'; if (c > 10) return 'long'; if (!/^\d{3}$/.test(pin)) return 'pin';
-    try { await soon(ready); if (!where) throw { code: 'no store' }; const key = keyOf(name), doc = where.doc('accounts/' + key), q = await soon(doc.get()); if (!q.exists && q.metadata.fromCache) return 'offline';
-      if (isNew) { if (q.exists) return 'taken'; await soon(doc.set({ name, pin: pinOf(key, pin) })); } else { if (!q.exists) return 'nobody'; if (q.data().pin !== pinOf(key, pin)) return 'wrong'; name = String(q.data().name); }
-      await join(key, name); return '';
+    try { await soon(ready); if (!where) throw { code: 'no store' }; const key = keyOf(name), doc = where.doc('accounts/' + key); let id = key; const q = await soon(doc.get()); if (!q.exists && q.metadata.fromCache) return 'offline';
+      if (isNew) { if (q.exists) return 'taken'; id = 'p' + fresh().id; try { await soon(doc.set({ name, pin: pinOf(key, pin), id })); } catch (e) { if (e.code !== 'not_granted') throw e; id = key; await soon(doc.set({ name, pin: pinOf(key, pin) })); } } else { if (!q.exists) return 'nobody'; if (q.data().pin !== pinOf(key, pin)) return 'wrong'; name = String(q.data().name); id = q.data().id || key; }
+      await join(key, id, name); return '';
     } catch (e) { return why(e); }
   }
+  async function mine(pin) { // my own record, if the passcode is right
+    await soon(ready); if (!where) throw { code: 'no store' }; const q = await soon(where.doc('accounts/' + me.acct.key).get()); if (!q.exists) throw { code: 'slow' }; const r = q.data(); if (r.pin !== pinOf(me.acct.key, pin)) throw 'wrong'; return r;
+  }
+  const attempt = async f => { try { return await f() || ''; } catch (e) { return typeof e === 'string' ? e : why(e) === 'nostore' ? 'nochange' : why(e); } };
+  const check = pin => attempt(async () => { if (!/^\d{3}$/.test(pin)) return 'pin'; await mine(pin); });
+  const repin = (old, pin) => attempt(async () => { if (!/^\d{3}$/.test(pin)) return 'pin'; const r = await mine(old); await soon(where.doc('accounts/' + me.acct.key).set({ ...r, pin: pinOf(me.acct.key, pin), was: r.pin })); });
+  const rename = (name, pin) => attempt(async () => { // the new name first, then the shared name, and only then is the old one let go; if it stops halfway, trying again finishes it
+    name = clean(name); const c = letters(name); if (c < 3) return 'short'; if (c > 10) return 'long'; if (!/^\d{3}$/.test(pin)) return 'pin';
+    const r = await mine(pin), { key: old, id } = me.acct, key = keyOf(name), to = where.doc('accounts/' + key), rec = { name, pin: pinOf(key, pin), id };
+    if (key === old) await soon(to.set({ ...rec, was: r.pin })); else { const q = await soon(to.get()); if (q.exists && q.data().id !== id) return 'used'; await soon(to.set(q.exists ? { ...rec, was: q.data().pin } : rec)); }
+    if (where.hello) await soon(where.hello(id, name)); me.acct = { key, id, name }; keep(); tell(); if (key !== old) { const was = where.doc('accounts/' + old); await soon(was.set({ ...r, was: r.pin, gone: true })).then(() => soon(was.delete())).catch(() => {}); } // only someone with the passcode may mark a record as gone, and only a marked one can be removed
+  });
   async function leave() { // log out: this device starts a clean slip, the account keeps everything
     if (!me.acct) return ''; try { if (some(me.own)) { if (!box) throw { code: 'slow' }; await soon(box.doc(me.id).set({ ...me.own })); } } catch (e) { return 'offline'; }
     me = fresh(); sent = ''; keep(); attach(); KINDS.forEach(k => { seen[k] = 0; }); tell(); return '';
   }
   return { total, seen, add(k) { if (read()) { attach(); tell(); } me.own[k]++; keep(); send(); }, // seen: the number last shown in the collection, so it can count up from there
-    who: () => me.acct && me.acct.name, create: (a, b) => enter(true, a, b), login: (a, b) => enter(false, a, b), leave, changed(f) { tell = f; } };
+    who: () => me.acct && me.acct.name, create: (a, b) => enter(true, a, b), login: (a, b) => enter(false, a, b), leave, check, repin, rename, changed(f) { tell = f; } };
 })();
 // The Arakanian digits 0 to 9, traced from the user's own font: [left, bottom, right, top], outline (y points up).
 window.ARK = [

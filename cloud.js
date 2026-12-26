@@ -1,5 +1,5 @@
 // The online store for the website: a Firebase Realtime Database, spoken to directly. It offers the same few calls as the store inside Claude, so stats.js doesn't care which one it has.
-// accounts/<key> = { name, pin }   tally/<key>/<slip> = { star, kyle }   names/<key> = the name, for leaderboards. The rules that guard it are in database.rules.json.
+// accounts/<key> = { name, pin, id }   tally/<id>/<slip> = { star, kyle }   names/<id> = the name, for leaderboards. The rules that guard it are in database.rules.json.
 window.CLOUD = (() => {
   if (window.claude || !/^https?:$/.test(location.protocol)) return null;
   const BASE = 'https://magicworld-b575d-default-rtdb.firebaseio.com/', Q = '';
@@ -19,7 +19,7 @@ window.CLOUD = (() => {
     }, shut = () => { if (es) es.close(); es = null; }, vis = () => document.hidden ? shut() : open(); // nobody looking: hang up, and ring again later
     document.addEventListener('visibilitychange', vis); vis(); return () => { document.removeEventListener('visibilitychange', vis); shut(); };
   }
-  return { doc, collection: p => ({ doc: id => doc(p + '/' + id), get: async () => list(await ask(p)), onSnapshot: f => watch(p, f) }), hello: (key, name) => ask('names/' + key, 'PUT', name) };
+  return { doc, collection: p => ({ doc: id => doc(p + '/' + id), get: async () => list(await ask(p)), onSnapshot: f => watch(p, f) }), hello: (id, name) => ask('names/' + id, 'PUT', name), nameOf: id => ask('names/' + id) };
 })();
 
 // A new version of the game? Pick it up when the player comes back to it, never while they are in the middle of something.
