@@ -70,7 +70,7 @@ window.CAMERA = (() => {
     if (state === 'count') { beat += dt; if (beat >= .85) { beat = 0; count--; if (!count) snap(t, k); else tock(); } }
     const src = live ? glass.canvas : state === 'shot' ? photo : null, cx = X0 + GW / 2, cy = Y0 + GH / 2; if (src) mirror(c, src);
     if (can && !src && k < .05) { const a = state === 'wait'; c.save(); c.translate(cx, cy + (G.still ? 0 : M.sin(t * 1.4) * 6)); c.scale(1.05, 1.05); c.rotate(M.sin(t * .8) * .04); c.lineJoin = c.lineCap = 'round'; c.strokeStyle = '#1d1420'; c.lineWidth = 11; // a little camera: this mirror can see
-      c.beginPath(); c.moveTo(-84, -44); c.lineTo(-40, -47); c.lineTo(-24, -72); c.lineTo(27, -70); c.lineTo(41, -45); c.lineTo(86, -42); c.lineTo(83, 56); c.lineTo(-86, 58); c.closePath(); c.fillStyle = '#ff9ad5'; c.fill(); c.stroke(); c.beginPath(); c.arc(0, 5, 34, 0, TAU); c.fillStyle = '#fffdf8'; c.fill(); c.stroke(); c.beginPath(); c.arc(a ? M.cos(t * 7) * 11 : 0, 5 + (a ? M.sin(t * 7) * 11 : 0), 13, 0, TAU); c.fillStyle = '#1d1420'; c.fill(); c.restore(); }
+      c.beginPath(); c.moveTo(-84, -44); c.lineTo(-40, -47); c.lineTo(-24, -72); c.lineTo(27, -70); c.lineTo(41, -45); c.lineTo(86, -42); c.lineTo(83, 56); c.lineTo(-86, 58); c.closePath(); c.fillStyle = '#fbf8f0'; c.fill(); c.stroke(); c.beginPath(); c.arc(0, 5, 34, 0, TAU); c.fill(); c.stroke(); c.beginPath(); c.arc(a ? M.cos(t * 7) * 11 : 0, 5 + (a ? M.sin(t * 7) * 11 : 0), 13, 0, TAU); c.fillStyle = '#1d1420'; c.fill(); c.restore(); }
     nest(c, src, k, tw);
     if (state === 'count') digit(c, count, cx, cy, GH * .52, 1.25 - M.min(.25, beat * 1.6));
     if (slide > 0 || flash > 0) { c.save(); c.globalAlpha = M.max(flash, slide * .6); c.fillStyle = '#fffdf8'; c.fill(path); c.restore(); }
