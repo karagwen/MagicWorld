@@ -157,6 +157,17 @@ window.S = (() => {
       ws.curve = c; lp.type = 'lowpass'; lp.frequency.value = 4200; vol.gain.value = v; pre.connect(ws); ws.connect(lp); lp.connect(vol); vol.connect(b);
       tone(pre, 'sine', midi(m), t, .006, 1.7, 1); tone(pre, 'sine', midi(m) * 1.004, t, .006, 1.2, .35);
     }),
+    // a string of a crunchy guitar. All the strings go through one crusher together, as the notes of crush do, and it is their rubbing against each other that growls. A string struck again stops its old note first
+    strum: ok((i, m, steps, v = .3, pan = 0, delay = 0) => {
+      let g = api._gt; const t = ac.currentTime + delay;
+      if (!g || g.steps !== steps) {
+        if (g) { const o = g; o.end.gain.setTargetAtTime(0, ac.currentTime, .12); setTimeout(() => o.end.disconnect(), 900); }
+        const ws = ac.createWaveShaper(), c = new Float32Array(1025), lp = ac.createBiquadFilter(), end = ac.createGain(); for (let j = 0; j < 1025; j++) { const x = j / 512 - 1; c[j] = steps > 40 ? x : Math.round(x * steps) / steps; }
+        g = api._gt = { steps, pre: ac.createGain(), end, on: [] }; ws.curve = c; lp.type = 'lowpass'; lp.frequency.value = 5200; g.pre.connect(ws); ws.connect(lp); lp.connect(end); end.connect(silent(() => bus(.6, .5)));
+      }
+      g.end.gain.setTargetAtTime(v, ac.currentTime, .01); if (g.on[i]) g.on[i].gain.setTargetAtTime(0, t, .005);
+      const mute = g.on[i] = ac.createGain(); mute.connect(g.pre); tone(mute, 'sine', midi(m), t, .004, 1.3, .42); noise(bus(.8, .1, pan), t, .008, .09, 'bandpass', 2400, 1.5);
+    }),
     // one notch of a ratchet: press, latch, and a little body
     click: ok((m, v = .5, pan = 0) => {
       const t = ac.currentTime, b = bus(1.1, .12, pan), f = midi(m);

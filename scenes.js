@@ -424,10 +424,17 @@ window.makeScenes = (G) => {
     name: 'Ink web', peek: [['web'], 552, 568, 156],
     bg: ['#7be0cd', '#2fa796'], root: 52, box: [553, 600, 930, 980], L: 0, gl: 0,
     P: [1, 7, 13, 24, 42, 70], c: document.createElement('canvas'),
-    down(p) { if (p.x < 100 || p.x > 1005 || p.y < 100 || p.y > 1050) return false; this.L = (this.L + 1) % 6; this.gl = 1; const s = [99, 9, 5, 3, 2, 1][this.L]; S.crush([52, 59, 64, 68].map(m => m + this.L * 2 - (this.L ? 0 : 0)), s, .3); for (let i = 0; i < 6; i++) S.tick(.2, 900 + i * 500, R(-.6, .6), i * .028); this.lx = p.x; this.ly = p.y; },
-    move(p) { if (p.down && this.lx && near(p, this.lx, this.ly) > 26) { this.lx = p.x; this.ly = p.y; this.gl = M.max(this.gl, .45); S.tick(.22, 1200 + (1000 - p.y) * 3, pan(p)); if (M.random() < .25) { const n = M.random() * 6 | 0; S.crush([64 + PENT[n]], [99, 9, 5, 3, 2, 1][this.L], .18);
+    down(p) { if (p.x < 100 || p.x > 1005 || p.y < 100 || p.y > 1050) { this.sx = null; return false; } this.L = (this.L + 1) % 6; this.gl = 1; const s = [99, 9, 5, 3, 2, 1][this.L]; S.crush([52, 59, 64, 68].map(m => m + this.L * 2 - (this.L ? 0 : 0)), s, .3); for (let i = 0; i < 6; i++) S.tick(.2, 900 + i * 500, R(-.6, .6), i * .028); this.lx = p.x; this.ly = p.y; this.sx = p.x; this.sy = p.y; this.go = 0; this.way = 0; },
+    move(p) { this.strum(p); if (p.down && this.lx && near(p, this.lx, this.ly) > 26) { this.lx = p.x; this.ly = p.y; this.gl = M.max(this.gl, .45); S.tick(.22, 1200 + (1000 - p.y) * 3, pan(p)); if (M.random() < .25) { const n = M.random() * 6 | 0; S.crush([64 + PENT[n]], [99, 9, 5, 3, 2, 1][this.L], .18);
       if (this.L > 2) { const q = n - [3, 7, 11][this.L - 3], o = M.floor(q / 5); S.grit(64 + o * 12 + PENT[q - o * 5], [3, 2, 1][this.L - 3], this.GRIT[this.L - 3], pan(p)); } } } }, // the three chunkiest steps swallow that note, so they get one of their own: lower and lower
     GRIT: [.13, .14, .11],
+    // sliding strums the chord that a tap plays, on six strings: right or down goes up the strings, left or up comes back
+    CHORD: [52, 59, 64, 68, 71, 76], GAIN: [.3, .3, .3, .3, .3, .3],
+    strum(p) {
+      if (!p.down || this.sx == null) return; const dx = p.x - this.sx, dy = p.y - this.sy, d = M.hypot(dx, dy), n = M.min(6, d / 95 | 0); if (!n) return;
+      const way = (M.abs(dx) > M.abs(dy) ? dx : dy) > 0 ? 1 : -1; if (!this.way) this.go = way > 0 ? -1 : 6; else if (way !== this.way) this.go -= way; this.way = way; this.sx = p.x; this.sy = p.y; // turning round plays the last string again, as a hand does
+      for (let i = 0; i < n; i++) { const q = this.go = ((this.go + way) % 6 + 6) % 6; S.strum(q, this.CHORD[q] + this.L * 2, [99, 9, 5, 3, 2, 1][this.L], this.GAIN[this.L], pan(p), i * .022); }
+    },
     draw(t, dt) {
       this.gl = M.max(0, this.gl - dt * 1.5); const m = CUTS.web, I = img('web'), px = this.P[this.L];
       if (px === 1 && !this.gl) return D('web');
