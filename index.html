@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="202612260549">
+<html lang="en" data-build="202612260609">
 <head>
 <meta charset="utf-8">
 <title>Tiny ink universe</title>
@@ -36,6 +36,21 @@ button:focus-visible{outline:3px solid #fbf7f0;outline-offset:2px}
 .acct .face{width:72px;height:72px;padding:0;font-size:32px;line-height:1;border-radius:50%;box-shadow:3px 4px 0 rgba(90,45,0,.22)}
 .acct .face,.faces button{background-size:cover!important;background-position:center!important;background-origin:border-box}
 .faces{display:flex;justify-content:center;gap:12px}.faces button{flex:0 1 80px;min-width:0;aspect-ratio:1;padding:0;border-radius:50%}.faces button[aria-pressed=true]{outline:4px solid #0b0a4e;outline-offset:3px}.faces button:active{transform:scale(.94)}
+#pedal{position:fixed;z-index:1;right:max(8px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(140px,calc(50vw - 44px));visibility:hidden;opacity:0;transform:translateY(30px);transition:opacity .2s,transform .2s,visibility 0s .2s;pointer-events:none}
+#pedal.on{visibility:visible;opacity:1;transform:none;transition:opacity .2s,transform .35s cubic-bezier(.2,1.5,.4,1)}#pedal.on button{pointer-events:auto}
+#pedal button{padding:0;cursor:pointer;touch-action:none;color:#1d1420;border:3px solid #1d1420}
+#pedal .body{position:relative;height:74px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 6px;background:#5b46e8;border:3px solid #1d1420;border-radius:20px 15px 21px 14px/16px 20px 15px 21px;box-shadow:0 0 0 3px #fffdf8,4px 6px 0 3px rgba(20,8,40,.26)}#pedal.on .body{pointer-events:auto}
+#pedal .foot{position:relative;width:58px;height:58px;flex:none;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#fffdf8 0 56%,transparent 57%),conic-gradient(#ff3b4e calc(var(--p,0)*1turn),#c9c4e8 0)}
+#pedal .foot i{width:24px;height:24px;border-radius:50%;background:#ff3b4e;transition:border-radius .12s,transform .12s}#pedal .foot:active{transform:translateY(2px)}
+#pedal .foot.on i{border-radius:5px;transform:scale(.86)}#pedal .foot.armed i{animation:arm .5s ease-in-out infinite alternate}@keyframes arm{to{transform:scale(1.45);opacity:.5}}
+#pedal:not(.live) .foot{filter:grayscale(1);opacity:.6}
+#pedal b{position:absolute;right:21px;top:7px;width:9px;height:9px;border-radius:50%;background:#2a1f7a;border:2px solid #1d1420}#pedal.live b{background:#6dff9c;box-shadow:0 0 9px 2px #6dff9c}
+#pedal .sw{position:relative;width:30px;height:44px;margin-top:12px;border-radius:15px;background:#2a1f7a}#pedal .sw::after{content:"";position:absolute;inset:-14px -10px -10px -8px}#pedal .sw i{position:absolute;left:2px;bottom:2px;width:20px;height:20px;border-radius:50%;background:#fffdf8;transition:transform .16s cubic-bezier(.2,1.6,.4,1)}#pedal.live .sw{background:#38c172}#pedal.live .sw i{transform:translateY(-14px)}
+#pedal .sw.nudge,#pedal .full{animation:nudge .4s}@keyframes nudge{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+#pedal .loops{display:flex;flex-wrap:wrap-reverse;gap:5px;margin-bottom:9px}#pedal .lp{position:relative;width:calc((100% - 10px)/3);aspect-ratio:1;animation:born .3s cubic-bezier(.2,1.7,.4,1)}@keyframes born{from{transform:scale(0)}}#pedal .lp.gone{transform:scale(0);transition:transform .16s}
+#pedal .hit{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#1d1420 0 58%,transparent 59%),conic-gradient(var(--c) calc(var(--p,0)*1turn),#fffdf8 0);box-shadow:2px 3px 0 rgba(20,8,40,.26)}#pedal .hit i{width:56%;height:56%;border-radius:50%;background:var(--c)}#pedal .mute .hit{opacity:.55}#pedal .mute .hit i{background:#8b8798}
+#pedal .x{position:absolute;top:-7px;right:-5px;width:21px;height:21px;border-width:2px;border-radius:50%;background:#fffdf8;font:700 15px/1 system-ui,sans-serif;display:grid;place-items:center}#pedal .x::after{content:"";position:absolute;inset:-6px -3px -3px -5px;border-radius:50%}
+@media(prefers-reduced-motion:reduce){#pedal *,#pedal{animation:none!important;transition:none!important}}
 .veil{position:fixed;inset:0;z-index:5;display:grid;overflow:auto;padding:10px;background:rgba(60,30,0,.45);visibility:hidden;opacity:0;transition:opacity .18s,visibility 0s .18s}
 .veil.on{visibility:visible;opacity:1;transition:opacity .18s}
 .card{position:relative;margin:auto;width:min(100%,330px);padding:18px 22px 10px;display:grid;gap:10px;color:#1d1420;background:#fff3c4;border:4px solid #1d1420;border-radius:24px 18px 26px 16px/18px 25px 17px 24px;font:600 16px/1.3 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,sans-serif}
@@ -52,19 +67,21 @@ button:focus-visible{outline:3px solid #fbf7f0;outline-offset:2px}
 <body>
 <canvas id="c" tabindex="0" role="application" aria-label="A floating drawing. Tap or drag it to play sounds. Press Enter to tap its centre."></canvas>
 <button id="next" type="button" aria-label="Next drawing. Press the up arrow for a map of all drawings"></button>
-<script>window.VER = '?v=202612260549';</script>
-<script src="cuts.js?v=202612260549"></script>
-<script src="kyle.js?v=202612260549"></script>
-<script src="sound.js?v=202612260549"></script>
-<script src="rules.js?v=202612260549"></script>
-<script src="puzzles.js?v=202612260549"></script>
-<script src="cloud.js?v=202612260549"></script>
-<script src="stats.js?v=202612260549"></script>
-<script src="scenes.js?v=202612260549"></script>
-<script src="runaway.js?v=202612260549"></script>
-<script src="faces.js?v=202612260549"></script>
-<script src="account.js?v=202612260549"></script>
-<script src="map.js?v=202612260549"></script>
-<script src="main.js?v=202612260549"></script>
+<script>window.VER = '?v=202612260609';</script>
+<script src="cuts.js?v=202612260609"></script>
+<script src="kyle.js?v=202612260609"></script>
+<script src="sound.js?v=202612260609"></script>
+<script src="rules.js?v=202612260609"></script>
+<script src="puzzles.js?v=202612260609"></script>
+<script src="cloud.js?v=202612260609"></script>
+<script src="stats.js?v=202612260609"></script>
+<script src="pedal.js?v=202612260609"></script>
+<script src="music.js?v=202612260609"></script>
+<script src="scenes.js?v=202612260609"></script>
+<script src="runaway.js?v=202612260609"></script>
+<script src="faces.js?v=202612260609"></script>
+<script src="account.js?v=202612260609"></script>
+<script src="map.js?v=202612260609"></script>
+<script src="main.js?v=202612260609"></script>
 </body>
 </html>

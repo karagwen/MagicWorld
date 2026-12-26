@@ -105,6 +105,7 @@
       ctx.restore(); return true;
     });
     if (ran) ran.tick(real, dt, t, !!scenes[cur].kyle, go >= 1); // Kyle on the loose, in front of everything
+    PEDAL.show(PEDAL.isOn() || (go >= 1 && !!scenes[cur].pedal)); PEDAL.tick(); // once switched on, it comes along to every world
     ACCOUNT.on(go >= 1 && !!scenes[cur].account && !(map && map.isOpen()));
   }
   // scenes set their own alpha while drawing, so fade by veiling with the background
@@ -139,8 +140,8 @@
     S.boot(); S.hush(); pts.clear(); fx = [];
     old = cur; cur = (cur + d + scenes.length * 2) % scenes.length;
     go = 0; fresh = false; awake = true; if (ran) ran.left();
-    S.root = scenes[cur].root; S.rootTo(scenes[cur].root); S.puff(.13, 700, 1);
-    [0, 7, 12, 16].forEach((n, i) => S.bell(scenes[cur].root + 12 + n, .1, i / 2 - .75, 3, .12 + i * .09));
+    S.root = scenes[cur].root; S.rootTo(scenes[cur].root); S.aside(() => { S.puff(.13, 700, 1);
+    [0, 7, 12, 16].forEach((n, i) => S.bell(scenes[cur].root + 12 + n, .1, i / 2 - .75, 3, .12 + i * .09)); });
   }
   S.rootTo = S.root; S.root = 57;
   const btn = document.getElementById('next');

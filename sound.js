@@ -1,6 +1,6 @@
 // Every sound is synthesised here: bells, hums, clicks, wood, water, breath.
 window.S = (() => {
-  let ac, out, wet, pad = [], noiseBuf;
+  let ac, out, wet, live, wet2, loops, beside = false, quiet = false, pad = [], noiseBuf; // live: everything you play, which the loop pedal can copy; beside: hum, travelling and buttons, which it never hears
   const hums = new Set();
   const R = (a, b) => a + Math.random() * (b - a);
   const midi = m => 440 * 2 ** ((m - 69) / 12);
@@ -31,14 +31,16 @@ window.S = (() => {
       }
     }
     const cv = ac.createConvolver(); cv.buffer = ir;
-    wet = ac.createGain(); wet.gain.value = .8; wet.connect(cv); cv.connect(out);
+    live = ac.createGain(); live.connect(out); loops = ac.createGain(); loops.gain.value = 0; loops.connect(out);
+    wet = ac.createGain(); wet.gain.value = .8; wet.connect(cv); cv.connect(live);
+    const cv2 = ac.createConvolver(); cv2.buffer = ir; wet2 = ac.createGain(); wet2.gain.value = .8; wet2.connect(cv2); cv2.connect(out);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
     const n = noiseBuf.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     // quiet space drone under everything
     [0, 7, 12].forEach((iv, i) => {
       const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
       o.type = 'sine'; g.gain.value = 0; l.frequency.value = .05 + i * .037; lg.gain.value = .006;
-      l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(wet); g.connect(out);
+      l.connect(lg); lg.connect(g.gain); o.connect(g); g.connect(wet2); g.connect(out);
       o.start(); l.start(); g.gain.setTargetAtTime([.028, .016, .01][i], ac.currentTime, 3);
       pad.push([o, iv]);
     });
@@ -54,9 +56,10 @@ window.S = (() => {
     a.gain.value = dry; b.gain.value = w;
     let n = g;
     if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); g.connect(p); n = p; }
-    n.connect(a); n.connect(b); a.connect(out); b.connect(wet);
+    n.connect(a); n.connect(b); a.connect(beside ? out : live); b.connect(beside ? wet2 : wet); if (!beside && !quiet) note();
     return g;
   }
+  const note = () => { if (api.onNote) api.onNote(ac.currentTime); }, silent = f => { quiet = true; try { return f(); } finally { quiet = false; } }; // a held voice only counts as played once it is heard
   const ok = f => (...a) => { if (ac && ac.state !== 'closed') return f(...a); };
 
   function tone(dest, type, f, t, atk, dur, vol, f2) {
@@ -97,7 +100,14 @@ window.S = (() => {
   }
 
   const api = {
-    midi, R, boot, root: ok(root),
+    midi, R, boot, root: ok(root), onNote: null,
+    aside(f) { const was = beside; beside = true; try { return f(); } finally { beside = was; } }, rig: () => ac && { ac, live, loops },
+    // the little band: drums, and a round "doo" of a voice
+    kick: ok((v = .9, pan = 0) => { const t = ac.currentTime, b = bus(1.1, .05, pan * .3); tone(b, 'sine', 165, t, .002, .34, v, 44); tone(b, 'triangle', 90, t, .002, .12, v * .4, 50); noise(b, t, .01, v * .35, 'bandpass', 2400, .8); }),
+    snare: ok((v = .6, pan = 0) => { const t = ac.currentTime, b = bus(1, .16, pan); noise(b, t, .17, v * .9, 'bandpass', 2300, .55); noise(b, t, .07, v * .5, 'highpass', 5200, .6); tone(b, 'triangle', 235, t, .001, .1, v * .7, 170); }),
+    hat: ok((v = .4, pan = 0) => { const t = ac.currentTime, b = bus(1, .06, pan); noise(b, t, .045, v, 'highpass', 7600, .8); noise(b, t, .02, v * .5, 'bandpass', 10500, 3); }),
+    sing: ok((m, v = .4, pan = 0) => { const t = ac.currentTime, f = midi(m), b = bus(.8, .4, pan), lp = ac.createBiquadFilter(), pk = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; lp.frequency.setValueAtTime(500 + f, t); lp.frequency.linearRampToValueAtTime(1500 + f * 1.5, t + .05); lp.frequency.exponentialRampToValueAtTime(420 + f, t + .5); pk.type = 'peaking'; pk.frequency.value = 780; pk.gain.value = 7; pk.Q.value = 2; lp.connect(pk); pk.connect(b);
+      tone(lp, 'triangle', f * .97, t, .014, .62, v, f * 1.0); tone(lp, 'sawtooth', f * 1.003, t, .02, .5, v * .2); tone(b, 'sine', f * 2, t, .004, .3, v * .16); }),
     // ethereal bell: slightly inharmonic partials that die at different speeds
     bell: ok((m, v = .3, pan = 0, dur = 3.2, delay = 0) => {
       const f = midi(m), t = ac.currentTime + delay, b = bus(.55, .9, pan);
@@ -162,11 +172,11 @@ window.S = (() => {
     }),
     // sustained voice: h.set(midi, volume); fades itself out when the drawing leaves
     hum: ok((kind = 'mm') => {
-      const g = ac.createGain(), b = bus(.55, .75), f = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), vib = ac.createOscillator(), vg = ac.createGain();
+      const g = ac.createGain(), b = silent(() => bus(.55, .75)), f = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), vib = ac.createOscillator(), vg = ac.createGain();
       g.gain.value = 0; f.type = 'lowpass'; f.Q.value = 1.5; f2.type = 'peaking'; f2.gain.value = 9; f2.Q.value = 3;
       const K = { mm: ['triangle', 420, 260], oo: ['sawtooth', 520, 340], ah: ['sawtooth', 1150, 760], glass: ['sine', 6000, 900], reed: ['sawtooth', 1500, 1100], breath: ['noise', 1200, 800] }[kind];
       f.frequency.value = K[1]; f2.frequency.value = K[2];
-      const os = []; let dead = false;
+      const os = []; let dead = false, up = false;
       if (kind === 'breath') { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.Q.value = .9; s.connect(f); s.start(); os.push(s); }
       else [[1, 1, 0], [1, .8, 7], [kind === 'glass' ? 2 : .5, kind === 'glass' ? .25 : .5, -4]].forEach(([r, a, d]) => {
         const o = ac.createOscillator(), og = ac.createGain(); o.type = K[0]; o.detune.value = d; o._r = r; og.gain.value = a * (K[0] === 'sawtooth' ? .3 : .5);
@@ -175,7 +185,7 @@ window.S = (() => {
       vib.frequency.value = 4.6; vg.gain.value = 9; vib.connect(vg); vib.start();
       f.connect(f2); f2.connect(g); g.connect(b);
       const h = {
-        set(m, v, k = .06) { if (dead) return; const t = ac.currentTime; os.forEach(o => o._r && o.frequency.setTargetAtTime(midi(m) * o._r, t, k)); if (kind === 'breath') f.frequency.setTargetAtTime(midi(m), t, k); g.gain.setTargetAtTime(v * .5, t, k * 1.4); },
+        set(m, v, k = .06) { if (dead) return; if (v > .02 !== up) { up = !up; if (up) note(); } const t = ac.currentTime; os.forEach(o => o._r && o.frequency.setTargetAtTime(midi(m) * o._r, t, k)); if (kind === 'breath') f.frequency.setTargetAtTime(midi(m), t, k); g.gain.setTargetAtTime(v * .5, t, k * 1.4); },
         kill() { dead = true; hums.delete(h); const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .25); os.concat(vib).forEach(o => o.stop(t + 2)); }
       };
       hums.add(h); return h;
@@ -214,11 +224,11 @@ smash(n0 => { const q = ac.createBufferSource(), v = bus(1, .16); v.gain.value =
     // the wizard's electricity: a mains buzz that gutters and spits, with a bed of crackle. h.set(volume, pitch 0..1)
     volt: ok(() => {
       if (!api._cb) { const sr = ac.sampleRate, N = sr * 3, b = api._cb = ac.createBuffer(2, N, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let t = 0, w = 1; while (t < 2.96) { if (Math.random() < .035) w = R(.15, 1); t += -Math.log(1 - Math.random()) / (60 + 420 * w * w); const o = t * sr | 0, a = Math.random() ** 3 * R(.5, 1), k = R(.0006, .005) * sr, L = Math.min(k * 5, N - o) | 0; for (let i = 0; i < L; i++) d[o + i] += a * Math.exp(-i / k) * (Math.random() * 2 - 1); } } }
-      const g = ac.createGain(), b = bus(.9, .16), cr = ac.createBufferSource(), hp = ac.createBiquadFilter(), cg = ac.createGain(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), sh = ac.createWaveShaper(), bp = ac.createBiquadFilter(), bg = ac.createGain(), cv = new Float32Array(513); let dead = false;
+      const g = ac.createGain(), b = silent(() => bus(.9, .16)), cr = ac.createBufferSource(), hp = ac.createBiquadFilter(), cg = ac.createGain(), o1 = ac.createOscillator(), o2 = ac.createOscillator(), sh = ac.createWaveShaper(), bp = ac.createBiquadFilter(), bg = ac.createGain(), cv = new Float32Array(513); let dead = false, up = false;
       for (let i = 0; i < 513; i++) cv[i] = Math.tanh((i / 256 - 1) * 4); g.gain.value = 0; cr.buffer = api._cb; cr.loop = true; hp.type = 'highpass'; hp.frequency.value = 900; cg.gain.value = 1.5; cr.connect(hp); hp.connect(cg); cg.connect(g);
       o1.type = 'sawtooth'; o2.type = 'square'; o1.frequency.value = 100; o2.frequency.value = 201; sh.curve = cv; bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = .7; bg.gain.value = .3; o1.connect(sh); o2.connect(sh); sh.connect(bp); bp.connect(bg); bg.connect(g); g.connect(b); [cr, o1, o2].forEach(x => x.start());
       const h = {
-        set(v, q = .5) { if (dead) return; const t = ac.currentTime; g.gain.setTargetAtTime(v, t, v ? .012 : .05); bg.gain.setTargetAtTime(v ? R(.08, .42) : 0, t, .008); const f = 84 + q * 52; o1.frequency.setTargetAtTime(f * R(.985, 1.015), t, .01); o2.frequency.setTargetAtTime(f * 2.01 * R(.97, 1.03), t, .01); bp.frequency.setTargetAtTime((700 + q * 1500) * R(.6, 1.6), t, .01); cr.playbackRate.setTargetAtTime(R(.8, 1.15) + q * .35, t, .02); },
+        set(v, q = .5) { if (dead) return; if (v > .02 !== up) { up = !up; if (up) note(); } const t = ac.currentTime; g.gain.setTargetAtTime(v, t, v ? .012 : .05); bg.gain.setTargetAtTime(v ? R(.08, .42) : 0, t, .008); const f = 84 + q * 52; o1.frequency.setTargetAtTime(f * R(.985, 1.015), t, .01); o2.frequency.setTargetAtTime(f * 2.01 * R(.97, 1.03), t, .01); bp.frequency.setTargetAtTime((700 + q * 1500) * R(.6, 1.6), t, .01); cr.playbackRate.setTargetAtTime(R(.8, 1.15) + q * .35, t, .02); },
         kill() { if (dead) return; dead = true; hums.delete(h); const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .06); [cr, o1, o2].forEach(x => x.stop(t + .6)); }
       };
       hums.add(h); return h;

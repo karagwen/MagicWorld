@@ -794,6 +794,7 @@ window.makeScenes = (G) => {
       this.rg = this.rg.filter(g => { g.y -= dt * 85; g.x += (g.d + M.sin(t * 2 + g.d) * 14) * dt; g.z += dt * 17; g.a -= dt * .42; if (g.a <= 0) return false; ctx.globalAlpha = g.a; for (const [w, c] of [[9, '#161418'], [5.5, '#fbf7f0']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(g.x, g.y, g.z, g.z * .62, 0, 0, TAU); ctx.stroke(); } return true; }); ctx.globalAlpha = 1;
     } },
 
+  window.makeMusic(G), // the little band, and the loop pedal's home
   { // little chess: your pieces, nine squares, and a star that runs away. Some games are one piece against the star, some are real puzzles: true chess rules, with the star as the dark king, won by checkmate
     name: 'Little chess', peek: [['cKnight'], 128, 152, 128],
     root: 50, full: 1, own: 1, clean: 1, box: [0, 0, 1, 1],

@@ -20,12 +20,12 @@ window.makeMap = (G, api) => {
     cells = L.map((s, i) => { const el = document.createElement('button'), c = document.createElement('canvas'); el.type = 'button'; el.className = 'w' + (i === now ? ' here' : ''); el.setAttribute('aria-label', (s.name || 'World ' + (i + 1)) + (i === now ? ', you are here' : '')); paint(c, s); el.append(c); box.append(el); el.addEventListener('click', e => { if (e.detail === 0) go(i); }); el.addEventListener('focus', () => { if (el.matches(':focus-visible')) light(i); }); return { el }; });
     lay(); const far = M.max(...cells.map(c => c.from)); cells.forEach(c => c.el.style.setProperty('--d', (still ? 0 : c.from / far * 170 | 0) + 'ms'));
     box.inert = false; btn.classList.add('held'); void box.offsetWidth; box.classList.add('on');
-    S.puff(.16, 900, .35); cells.forEach((c, i) => { const f = c.from / far * .17; S.tick(.1, 1500 + i * 210, (c.x / G.size().W - .5) * 1.2, f); }); [0, 7, 14].forEach((n, i) => S.bell(69 + n, .1, 0, 2, i * .06));
+    S.aside(() => { S.puff(.16, 900, .35); cells.forEach((c, i) => { const f = c.from / far * .17; S.tick(.1, 1500 + i * 210, (c.x / G.size().W - .5) * 1.2, f); }); [0, 7, 14].forEach((n, i) => S.bell(69 + n, .1, 0, 2, i * .06)); });
   }
   function hide() { if (!open) return; open = stick = false; hot = -1; box.inert = true; box.classList.remove('on'); btn.classList.remove('held'); cells.forEach(c => { c.el.classList.remove('hot'); c.el.style.setProperty('--d', '0ms'); }); if (box.contains(document.activeElement)) btn.focus({ preventScroll: true }); }
-  function light(i) { if (i === hot) return; if (hot >= 0) cells[hot].el.classList.remove('hot'); hot = i; if (i < 0) return; cells[i].el.classList.add('hot'); const p = (cells[i].x / G.size().W - .5) * 1.2; S.tick(.26, 1900 + i * 160, p); S.bell(64 + PENT[i % 16], .13, p, 1.8); }
+  function light(i) { if (i === hot) return; if (hot >= 0) cells[hot].el.classList.remove('hot'); hot = i; if (i < 0) return; cells[i].el.classList.add('hot'); const p = (cells[i].x / G.size().W - .5) * 1.2; S.aside(() => { S.tick(.26, 1900 + i * 160, p); S.bell(64 + PENT[i % 16], .13, p, 1.8); }); }
   const at = (x, y) => { let b = -1, bd = cell * .62; cells.forEach((c, i) => { const d = M.hypot(x - c.x, y - c.y); if (d < bd) { bd = d; b = i; } }); return b; };
-  function go(i) { const here = i === api.cur(); hide(); if (here) S.glass(81, .12, 0); else api.go(i); }
+  function go(i) { const here = i === api.cur(); hide(); if (here) S.aside(() => S.glass(81, .12, 0)); else api.go(i); }
 
   // the star: tap for the next world, hold (or slide up) for the map
   for (const n of ['touchstart', 'touchmove']) for (const el of [btn, box]) el.addEventListener(n, e => e.preventDefault(), { passive: false });

@@ -26,6 +26,6 @@ window.CLOUD = (() => {
 (() => {
   const mine = document.documentElement.dataset.build; if (window.claude || !mine || !/^https?:$/.test(location.protocol)) return; let next = '', asked = 0;
   const look = async () => { if (Date.now() - asked < 60000) return; asked = Date.now(); try { const m = /data-build="(\w+)"/.exec(await (await fetch('index.html?t=' + asked, { cache: 'no-store' })).text()); if (m && m[1] !== mine) next = m[1]; } catch (_) {} };
-  const swap = () => { try { if (!next || sessionStorage.getItem('tiny-ink-build') === next) return; sessionStorage.setItem('tiny-ink-build', next); location.replace(location.pathname + '?v=' + next); } catch (_) {} };
+  const swap = () => { try { if (!next || (window.PEDAL && PEDAL.holding()) || sessionStorage.getItem('tiny-ink-build') === next) return; sessionStorage.setItem('tiny-ink-build', next); location.replace(location.pathname + '?v=' + next); } catch (_) {} };
   document.addEventListener('visibilitychange', async () => { if (document.hidden) return; await look(); swap(); }); setInterval(look, 600000); setTimeout(look, 5000);
 })();
