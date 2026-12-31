@@ -1,8 +1,8 @@
 // What you have caught so far. Kept on this device at once, then online: in the account you are logged in to, or, before that, in your own private corner of the page's store.
 // Counts are kept as slips, one per device, that only ever go up; a total is all of its slips together, so two devices can never undo each other.
-// Everything that talks to the online store is in this file: in Claude the store is the page's own, on the website it is cloud.js. accounts/<key> = { name, pin, id }, where the key comes from the username; accounts/<id>/devices/<slip> = { star, kyle }. The id never changes, so a new username keeps everything (the very first accounts have no id: theirs is their first key).
+// Everything that talks to the online store is in this file: in Claude the store is the page's own, on the website it is cloud.js. accounts/<key> = { name, pin, id }, where the key comes from the username; accounts/<id>/devices/<slip> = { star, kyle, gold }. The id never changes, so a new username keeps everything (the very first accounts have no id: theirs is their first key).
 window.STATS = (() => {
-  const KEY = 'tiny-ink-stats', KINDS = ['star', 'kyle'], n = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0; // add a new thing to collect here
+  const KEY = 'tiny-ink-stats', KINDS = ['star', 'kyle', 'gold'], n = v => Number.isFinite(+v) && +v > 0 ? Math.floor(+v) : 0; // add a new thing to collect here
   const each = f => Object.fromEntries(KINDS.map(k => [k, f(k)])), tidy = o => each(k => n(o && o[k])), most = (a, b) => each(k => Math.max(a[k], b[k])), some = o => KINDS.some(k => o[k]);
   const fresh = () => ({ id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), own: tidy(), others: tidy(), acct: null });
   let me = fresh(), where = null, home = null, box = null, off = null, busy = false, sent = '', again = 0, tell = () => {};

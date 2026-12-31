@@ -1,5 +1,5 @@
 // The online store for the website: a Firebase Realtime Database, spoken to directly. It offers the same few calls as the store inside Claude, so stats.js doesn't care which one it has.
-// accounts/<key> = { name, pin, id }   tally/<id>/<slip> = { star, kyle }   names/<id> = the name, for leaderboards.   faces/<id> = which profile picture. The rules that guard it are in database.rules.json.
+// accounts/<key> = { name, pin, id }   tally/<id>/<slip> = { star, kyle, gold }   names/<id> = the name, for leaderboards.   faces/<id> = which profile picture. The rules that guard it are in database.rules.json.
 window.CLOUD = (() => {
   if (window.claude || !/^https?:$/.test(location.protocol)) return null;
   const BASE = 'https://magicworld-b575d-default-rtdb.firebaseio.com/', Q = '';

@@ -1002,17 +1002,20 @@ window.makeScenes = (G) => {
   { // the collection: everything you have caught, counted in Arakanian
     name: 'Collection', account: 1,
     bg: ['#fff3c4', '#f8cf72'], root: 53, full: 1, clean: 1, box: [0, 0, 1, 1], q: 0, INK: '#1d1420',
-    ROWS: [{ k: 'star', art: 'star' }, { k: 'kyle', art: 'jail' }], // one line each; add the next thing to collect here
+    ROWS: [{ k: 'star', art: 'star' }, { k: 'kyle', art: 'jail' }, { k: 'gold', art: 'gold' }], // one line each; add the next thing to collect here
     icon(x, h) { x.translate(h, h); this.tile(x, this.ROWS[0], h * .86, 0, -h * .3, -h * .32, -.1); this.tile(x, this.ROWS[1], h * .86, 0, h * .3, h * .32, .08); },
     wob(x, u, s) { x.beginPath(); [[-1, -1.02], [.02, -.97], [1.01, -1], [.97, .03], [1, 1.01], [-.03, .98], [-1.01, .99], [-.98, -.02]].forEach(([a, b], i) => { a *= u / 2 * s; b *= u / 2 * s; i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); },
     tile(x, r, u, t, X, Y, rot = 0) { // a small framed picture, u wide
       const o = r.o || 0; x.save(); x.translate(X, Y); x.rotate(rot); x.lineJoin = x.lineCap = 'round';
       x.save(); x.translate(u * .035, u * .05); this.wob(x, u, 1.03); x.fillStyle = 'rgba(90,45,0,.22)'; x.fill(); x.restore();
-      this.wob(x, u, 1); x.fillStyle = r.art === 'star' ? '#0b0a4e' : '#fffdf8'; x.fill(); x.save(); x.clip();
+      this.wob(x, u, 1); x.fillStyle = r.art === 'star' ? '#0b0a4e' : r.art === 'gold' ? '#963a57' : '#fffdf8'; x.fill(); x.save(); x.clip();
       if (r.art === 'star') {
         x.fillStyle = '#fff'; for (let i = 0; i < 9; i++) { x.globalAlpha = .35 + .35 * M.sin(t * 2 + i * 2.1); x.beginPath(); x.arc((((i * 37) % 19) / 19 - .47) * u * .92, (((i * 53) % 23) / 23 - .47) * u * .92, u * (.008 + (i % 3) * .004), 0, TAU); x.fill(); } x.globalAlpha = 1;
         const g = x.createRadialGradient(0, 0, 0, 0, 0, u * .5); g.addColorStop(0, 'rgba(90,200,255,.75)'); g.addColorStop(1, 'rgba(60,140,255,0)'); x.fillStyle = g; x.fillRect(-u, -u, u * 2, u * 2);
         const R0 = u * .42 * (1 + M.sin(t * 3.3) * .05 + o * .25); x.rotate(M.sin(t * .7) * .12 + o * o * TAU); x.drawImage(img('cStar'), -R0, -R0, R0 * 2, R0 * 2); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .45; x.drawImage(img('cStar'), -R0 * .8, -R0 * .8, R0 * 1.6, R0 * 1.6);
+      } else if (r.art === 'gold') { // ten right answers in the times tables
+        x.fillStyle = '#ffd9e4'; for (let i = 0; i < 7; i++) { x.globalAlpha = .4 + .3 * M.sin(t * 2 + i * 1.9); x.beginPath(); x.arc((((i * 41) % 17) / 17 - .47) * u * .92, (((i * 29) % 13) / 13 - .45) * u * .92, u * .014, 0, TAU); x.fill(); } x.globalAlpha = 1;
+        x.rotate(o * o * TAU); window.goldStar(x, 0, 0, u * .4 * (1 + M.sin(t * 2.6) * .04 + o * .2), t);
       } else {
         if (!G.kyleOut()) { const c = CUTS.kyHead, k = u * .86 / M.max(c.w, c.h), w = c.w * k, h = c.h * k; x.save(); x.translate(M.sin(t * 1.1) * u * .025 + M.sin(o * 40) * u * .05 * o, u * .02 - M.abs(M.sin(o * 9)) * u * .06); x.rotate(M.sin(t * .8) * .05); x.drawImage(img('kyHead'), -w / 2, -h / 2, w, h); x.restore(); } // an empty cell while he is on the run
         for (const i of [-1, 0, 1]) { const X0 = i * u * .27 + M.sin(o * 50 + i) * u * .02 * o; for (const [c, w] of [[this.INK, .085], ['#8d97ab', .05]]) { x.strokeStyle = c; x.lineWidth = u * w; x.beginPath(); x.moveTo(X0 - u * .006 * i, -u * .6); x.lineTo(X0 + u * .008, u * .6); x.stroke(); } x.strokeStyle = '#e6ebf4'; x.lineWidth = u * .012; x.beginPath(); x.moveTo(X0 - u * .012, -u * .6); x.lineTo(X0 - u * .008, u * .6); x.stroke(); }
@@ -1025,6 +1028,7 @@ window.makeScenes = (G) => {
       const F = this.F; if (!F) return false; for (const r of this.ROWS) { const P = pan(p);
         if (M.abs(p.X - F.x - F.u / 2) < F.u * .56 && M.abs(p.Y - r.y) < F.u * .56) {
           r.o = 1; r.hop = 1; if (r.art === 'star') { S.glass(86, .2, P); [0, 7, 12].forEach((n, i) => S.bell(74 + n, .11, P + i * .2, 2.6, i * .07)); for (let i = 0; i < 9; i++) G.pop(F.x + F.u / 2, r.y, 4 + M.random() * 6, ['#fff', '#8fdcff', '#4fc3ff'][i % 3], 'star'); }
+          else if (r.art === 'gold') { S.glass(88, .2, P); [0, 4, 7, 11].forEach((n, i) => S.bell(76 + n, .11, P + i * .15, 2.8, i * .06)); [0, .05, .1, .15].forEach((a, i) => S.tick(.16, 3600 + i * 600, P, a)); for (let i = 0; i < 12; i++) G.pop(F.x + F.u / 2, r.y, 4 + M.random() * 6, ['#ffd35c', '#ff9fbd', '#fff6c9', '#963a57'][i % 4], 'star'); }
           else { [0, .06, .13].forEach((a, i) => S.tick(.3, 2300 + i * 500, P, a)); S.wood(62, .2, P); S.bell(81, .06, P, 1); if (!G.kyleOut()) S.grumble(M.random() * 3 | 0, .26, P); } return; }
         for (const q of r.at || []) if (p.X > q.x - 8 && p.X < q.x + q.w + 8 && M.abs(p.Y - r.y) < F.u * .45) { r.pop[q.i] = 1; S.tick(.3, 1500 + q.d * 220, P); S.bell(65 + PENT[q.d], .13, P, 2.2); return; }
       } return false;
