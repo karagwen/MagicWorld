@@ -29,7 +29,12 @@ const ART = {"dot":[1103,545,1121.5,564.0,25,26,"M14.2 30.9C10.7 29.7 8.3 27.7 6
     return {
       name: 'Times tables', full: 1, clean: 1, root: 57, box: [0, 0, 1, 1], bg: ['#ffffff', '#ffffff'],
       q: null, typed: '', miss: 0, won: 0, oops: 0, shake: 0, flip: 0, beat: 0, hot: {}, hops: {}, held: new Map(), party: 0, prize: 0, stamp: 0, bits: [], pops: [],
-      icon(x, h) { x.fillStyle = '#fff'; x.fillRect(0, 0, h * 2, h * 2); const k = h / 250; [['3', -1, -1], ['dot', 1, -1], ['div', -1, 1], ['8', 1, 1]].forEach(([n, a, b]) => put(x, n, h + a * h * .36, h + b * h * .36, k * (n === 'dot' ? 1.5 : n === 'div' ? .9 : 1))); },
+      drift: 1, // the map keeps this window moving
+      icon(x, h, t = 0) { // numbers and signs adrift: piece, where, how tall, tilt
+        x.fillStyle = '#fff'; x.fillRect(0, 0, h * 2, h * 2);
+        [['3', -.42, -.5, .4, -.25], ['8', .4, .42, .44, .22], ['5', .02, -.1, .4, .12], ['7', .5, -.42, .36, .3], ['2', -.5, .36, .38, -.18], ['9', -.06, .68, .32, -.3], ['4', .06, -.72, .3, .15], ['6', -.8, -.08, .27, .2], ['0', .84, .02, .24, 0], ['div', -.38, -.03, .25, -.35], ['add', .4, -.06, .2, .3], ['eq', -.06, .32, .11, -.2], ['add', -.56, .7, .14, .1], ['dot', .25, -.36, .075, 0], ['dot', -.79, .2, .07, 0], ['dot', .77, .36, .07, 0], ['sub', -.1, -.43, .035, .5]]
+          .forEach(([n, X, Y, z, r], i) => put(x, n, h + h * (X + M.sin(t * .9 + i * 2.1) * .035), h + h * (Y + M.cos(t * .75 + i * 1.7) * .045), h * z / P[n].h, '#000', r + M.sin(t * .6 + i * 1.3) * .16));
+      },
       lay() { // her page, as big as it fits; split in two halves when the screen is short and wide
         const { W, H } = G.size(), room = H - 92 - 24, L = { W, H }, side = room < 380 && W > H;
         if (side) { const k = M.min(room / 800, (W - 60) / 1500), ka = M.min(k * 1.15, (W / 2 - 30) / BW); L.up = { k: ka, x: W * .27 - (BX + BW / 2) * ka, y: 12 + room / 2 - 568 * ka }; L.dn = { k, x: W * .74 - (BX + BW / 2) * k, y: 12 + room / 2 - 1361 * k }; }

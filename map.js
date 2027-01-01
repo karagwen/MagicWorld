@@ -3,10 +3,10 @@ window.makeMap = (G, api) => {
   const M = Math, TAU = M.PI * 2, btn = document.getElementById('next'), box = document.createElement('div'), still = G.still;
   box.id = 'map'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'All worlds'); box.inert = true; document.body.insertBefore(box, btn);
   const PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31, 33, 36]; let cells = [], open = false, stick = false, hot = -1, timer = 0, press = null, slid = false, cell = 80;
-  function paint(c, s) { // one window
+  function paint(c, s, t) { // one window
     const S2 = 192, x = c.getContext('2d'), h = S2 / 2; c.width = c.height = S2; x.save(); x.beginPath(); x.arc(h, h, h + 2, 0, TAU); x.clip();
     const g = x.createRadialGradient(h * .8, h * .7, 0, h, h, h * 1.15); g.addColorStop(0, s.bg[0]); g.addColorStop(1, s.bg[1]); x.fillStyle = g; x.fillRect(0, 0, S2, S2);
-    if (s.icon) s.icon(x, h); else if (s.peek && !(s.kyle && G.kyleOut())) { const [names, X, Y, r] = s.peek, F = names === 'moth' ? G.moth() : null; x.imageSmoothingQuality = 'high'; x.translate(h, h); x.scale(h / r, h / r); x.translate(-X, -Y); // Kyle's window is empty while he is on the run
+    if (s.icon) s.icon(x, h, t); else if (s.peek && !(s.kyle && G.kyleOut())) { const [names, X, Y, r] = s.peek, F = names === 'moth' ? G.moth() : null; x.imageSmoothingQuality = 'high'; x.translate(h, h); x.scale(h / r, h / r); x.translate(-X, -Y); // Kyle's window is empty while he is on the run
       if (names === 'moth') { if (F) x.drawImage(F.frames[0].i, 0, 0); } else for (const n of names) { const q = CUTS[n]; x.drawImage(G.img(n), q.x, q.y, q.w / q.k, q.h / q.k); } }
     x.restore();
   }
@@ -17,8 +17,9 @@ window.makeMap = (G, api) => {
   }
   function show(sticky) {
     if (open) return; const L = api.scenes(), now = api.cur(); open = true; stick = !!sticky; hot = -1; box.textContent = '';
-    cells = L.map((s, i) => { const el = document.createElement('button'), c = document.createElement('canvas'); el.type = 'button'; el.className = 'w' + (i === now ? ' here' : ''); el.setAttribute('aria-label', (s.name || 'World ' + (i + 1)) + (i === now ? ', you are here' : '')); paint(c, s); el.append(c); box.append(el); el.addEventListener('click', e => { if (e.detail === 0) go(i); }); el.addEventListener('focus', () => { if (el.matches(':focus-visible')) light(i); }); return { el }; });
+    cells = L.map((s, i) => { const el = document.createElement('button'), c = document.createElement('canvas'); el.type = 'button'; el.className = 'w' + (i === now ? ' here' : ''); el.setAttribute('aria-label', (s.name || 'World ' + (i + 1)) + (i === now ? ', you are here' : '')); paint(c, s); el.append(c); box.append(el); el.addEventListener('click', e => { if (e.detail === 0) go(i); }); el.addEventListener('focus', () => { if (el.matches(':focus-visible')) light(i); }); return { el, c, s }; });
     lay(); const far = M.max(...cells.map(c => c.from)); cells.forEach(c => c.el.style.setProperty('--d', (still ? 0 : c.from / far * 170 | 0) + 'ms'));
+    if (!still) { const mine = cells, L2 = mine.filter(q => q.s.drift), t0 = performance.now(), f = () => { if (!open || cells !== mine) return; L2.forEach(q => paint(q.c, q.s, (performance.now() - t0) / 1000)); requestAnimationFrame(f); }; if (L2.length) requestAnimationFrame(f); } // a window or two that never sits still
     box.inert = false; btn.classList.add('held'); void box.offsetWidth; box.classList.add('on');
     S.aside(() => { S.puff(.16, 900, .35); cells.forEach((c, i) => { const f = c.from / far * .17; S.tick(.1, 1500 + i * 210, (c.x / G.size().W - .5) * 1.2, f); }); [0, 7, 14].forEach((n, i) => S.bell(69 + n, .1, 0, 2, i * .06)); });
   }
