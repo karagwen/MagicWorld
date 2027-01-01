@@ -811,7 +811,7 @@ window.makeScenes = (G) => {
   window.makeTimes(G), // the maths keypad
   window.makeMicro(G), // the microscope and its box of slides
   { // little chess: your pieces, nine squares, and a star that runs away. Some games are one piece against the star, some are real puzzles: true chess rules, with the star as the dark king, won by checkmate
-    name: 'Little chess', peek: [['cKnight'], 128, 152, 128],
+    name: 'Little chess', peek: [['cBoard'], 160, 160, 160],
     root: 50, full: 1, own: 1, clean: 1, box: [0, 0, 1, 1],
     SKY: { blue: [0, 0, 60], black: [24, 23, 28], rose: [24, 146, 148], pale: [246, 140, 214] },
     // z: a puzzle from puzzles.js. one: a single piece; starts are [piece square, star square] as [column, row], row 2 nearest
