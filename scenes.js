@@ -809,6 +809,7 @@ window.makeScenes = (G) => {
   window.makeMusic(G), // the little band, and the loop pedal's home
   window.makeVoyager(G), // the drawings from the Golden Record's cover
   window.makeTimes(G), // the times tables, on the Arakhannah keypad
+  window.makeMicro(G), // the microscope and its box of slides
   { // little chess: your pieces, nine squares, and a star that runs away. Some games are one piece against the star, some are real puzzles: true chess rules, with the star as the dark king, won by checkmate
     name: 'Little chess', peek: [['cKnight'], 128, 152, 128],
     root: 50, full: 1, own: 1, clean: 1, box: [0, 0, 1, 1],
