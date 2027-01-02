@@ -56,8 +56,8 @@ const ART = {"base": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiwAAANaCAIA
       pan(X) { return X / G.size().W * 1.4 - .7; },
       desk() { // where things are on the first page
         const { W, H } = G.size(), top = 12, room = H - 92 - top, side = room < 400 && W > H, L = { W, H };
-        if (side) { L.k = M.min(room / 858, W * .46 / 590); L.ox = W * .27 - 420 * L.k; L.oy = top + (room - 858 * L.k) / 2 - 92 * L.k; L.th = room * .74; L.tx = W * .7; L.ty = top + room * .58; L.far = W * .24; }
-        else { L.th = cl(room * .35, 120, 280); L.k = M.min((room - L.th - 26) / 858, (W - 26) / 590); L.ox = W / 2 - 424 * L.k; const all = 858 * L.k + 26 + L.th, y = top + M.max(0, (room - all) / 2); L.oy = y - 92 * L.k; L.tx = W / 2; L.ty = y + 858 * L.k + 26 + L.th / 2; L.far = W; }
+        if (side) { L.k = M.min(room / 858, W * .46 / 590); L.ox = W * .27 - 420 * L.k; L.oy = top + (room - 858 * L.k) / 2 - 92 * L.k; L.th = room * .58; L.tx = W * .7; L.ty = top + room * .58; L.far = W * .24; }
+        else { L.th = cl(room * .35, 120, 280); L.k = M.min((room - L.th - 26) / 858, (W - 26) / 590); L.ox = W / 2 - 424 * L.k; const old = L.th, all = 858 * L.k + 26 + old, spare = M.max(0, room - all) / 2, y = top + spare, free = old * .27; L.th = old - free; L.oy = y + free * .46 - 92 * L.k; L.tx = W / 2; L.ty = y + all - L.th / 2; /* small cases, so the microscope has air above and below */ L.far = W; }
         L.q = L.th / 450; L.gap = 215 * L.q * 1.2; L.side = side; return L;
       },
       lab() { // and behind the eyepiece
