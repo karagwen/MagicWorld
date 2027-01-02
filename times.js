@@ -51,11 +51,11 @@ const ART = {"dot":[1103,545,1121.5,564.0,25,26,"M14.2 30.9C10.7 29.7 8.3 27.7 6
         if (k === 'del') { this.typed = this.typed.slice(0, -1); return; } const w = String(this.q.r); if (this.typed.length >= w.length) return; this.typed += k; this.pops[this.typed.length - 1] = 1; if (this.typed.length === w.length) this.typed === w ? this.right(L) : this.wrong();
       },
       right(L) {
-        this.won = 1.1; const n = kept.stars, up = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][n]; S.glass(81 + up % 12, .2, .1); [0, 4, 7, 12].forEach((v, i) => S.bell(69 + up + v, .15, i * .3 - .45, 2.6, .05 + i * .065)); for (let i = 0; i < 7; i++) S.tick(.1, 4200 + i * 520, R() * 1.6 - .8, .1 + i * .05);
+        this.won = 1.1; const n = kept.stars, up = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][n]; if (n < 9) S.compute([...this.typed].map(Number), up / 2 | 0);
         const { k, x, y } = L.up; for (let i = 0; i < 3; i++) this.burst(x + (BAR[0] + BAR[2] * (.25 + i * .25)) * k, y + (BAR[1] + BAR[3] / 2) * k, 10);
         const D = kept.left[this.q.kind] || (kept.left[this.q.kind] = pairs()), v = D.shift(); if (this.miss) D.splice(M.min(2, D.length), 0, v); // a tricky one comes round again soon
         kept.stars++; this.stamp = 1; S.wood(74, .3, -.6 + n * .13, .16); S.tick(.3, 2600, -.6 + n * .13, .16);
-        if (kept.stars >= 10) { this.party = 1.9; this.won = 2.7; kept.stars = 0; this.shower = 0; this.prize = 2.6; STATS.add('gold'); [0, 4, 7, 11, 12, 16, 19, 24].forEach((v, i) => S.bell(69 + v, .15, i / 4 - .9, 3.6, .35 + i * .085)); } keep();
+        if (kept.stars >= 10) { this.party = 1.9; this.won = 2.7; kept.stars = 0; this.shower = 0; this.prize = 2.6; STATS.add('gold'); S.jackpot(.12); } keep();
       },
       wrong() { this.oops = .62; this.shake = 1; this.miss++; S.wood(43, .5, -.1); S.wood(40, .42, .1, .11); S.tick(.25, 700, 0, .02); S.puff(.12, 320, .3); },
       down(p) {
@@ -63,12 +63,12 @@ const ART = {"dot":[1103,545,1121.5,564.0,25,26,"M14.2 30.9C10.7 29.7 8.3 27.7 6
         const d = [(p.X - L.dn.x) / L.dn.k, (p.Y - L.dn.y) / L.dn.k], u = [(p.X - L.up.x) / L.up.k, (p.Y - L.up.y) / L.up.k]; let best = null, far = 1; for (const k of PADS) { const g = P[k], cx = [1137, 1388, 1651][PADS.indexOf(k) === 9 ? 1 : PADS.indexOf(k) === 10 ? 2 : PADS.indexOf(k) % 3], e = M.max(M.abs(d[0] - cx) / 130, M.abs(d[1] - g.cy) / 120); if (e < far) { far = e; best = k; } } // generous, unseen edges: the keys are only numbers
         if (best) { this.held.set(p.id, best); this.press(best); return; }
         if (u[0] > BX - 20 && u[0] < BX + BW + 20) {
-          const i = ART.cells.findIndex(q => M.abs(u[0] - q[0] - q[2] / 2) < 36 && M.abs(u[1] - q[1] - q[3] / 2) < 60); if (i >= 0) { this.hops['s' + i] = 1; i < kept.stars ? S.glass(81 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i], .15, pn) : S.wood(66 + i, .24, pn); S.tick(.22, 3600 + i * 90, pn); return; }
+          const i = ART.cells.findIndex(q => M.abs(u[0] - q[0] - q[2] / 2) < 36 && M.abs(u[1] - q[1] - q[3] / 2) < 60); if (i >= 0) { this.hops['s' + i] = 1; i < kept.stars ? S.blip(69 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i], .16, pn) : S.wood(66 + i, .24, pn); S.tick(.22, 3600 + i * 90, pn); return; }
           if (M.abs(u[1] - ROW) < 90) { const j = (this.at || []).findIndex(q => M.abs(u[0] - q[0]) < q[1] / 2 + 14); if (j >= 0) return void this.chime(j, pn); }
           if (u[1] > BAR[1] && u[1] < BAR[1] + BAR[3]) { this.hops.bar = 1; S.wood(52, .3, pn); S.tick(.24, 1800, pn); return; }
         } return false;
       },
-      chime(i, p) { this.hops[i] = 1; S.click(72 + i * 3, .25, p); S.bell(69 + i * 4, .12, p, 2); },
+      chime(i, p) { this.hops[i] = 1; S.click(72 + i * 3, .25, p); S.blip(64 + i * 2, .15, p); },
       up(p) { const k = this.held.get(p.id); this.held.delete(p.id); if (k) S.tick(.14, k === 'del' ? 1700 : 3000 + k * 130, 0); },
       ask(first) { this.q = deal(this.q); this.typed = ''; this.miss = 0; this.pops = []; this.flip = G.still ? 0 : first ? .35 : .5; this.beat = 0; },
       draw(t, dt) {
@@ -76,7 +76,7 @@ const ART = {"dot":[1103,545,1121.5,564.0,25,26,"M14.2 30.9C10.7 29.7 8.3 27.7 6
         if (this.won > 0 && (this.won -= dt) <= 0) { this.won = 0; this.ask(); } if (this.oops > 0 && (this.oops -= dt) <= 0) { this.oops = 0; this.typed = ''; }
         this.shake = ease(this.shake, 2.6); this.stamp = ease(this.stamp, 2.4); const down = [...this.held.values()]; for (const k in this.hot) this.hot[k] = down.includes(k) ? 1 : ease(this.hot[k], 6); for (const k in this.hops) this.hops[k] = ease(this.hops[k], 2.2);
         if (this.flip > 0) { this.flip = ease(this.flip, 1); this.beat -= dt; if (this.beat <= 0) { this.beat = .055; this.any = Array.from({ length: 6 }, () => String(rnd(10))); S.tick(.15, 1500 + R() * 900, R() - .5); } } // the digits rattle round like an old station board
-        if (this.party > 0) { this.party -= dt; this.shower -= dt; if (this.shower <= 0) { this.shower = .11; this.burst(W * (.12 + R() * .76), R() * (H - 92) * .85 + 8, still ? 3 : 10, 1.35); S.tick(.12, 3500 + R() * 4000, R() * 1.6 - .8); } }
+        if (this.party > 0) { this.party -= dt; this.shower -= dt; if (this.shower <= 0) { this.shower = .11; this.burst(W * (.12 + R() * .76), R() * (H - 92) * .85 + 8, still ? 3 : 10, 1.35); S.tick(.12, 1800 + R() * 2200, R() * 1.6 - .8); } }
         // ---- the ten boxes and the little stars in them
         c.save(); c.translate(L.up.x, L.up.y); c.scale(L.up.k, L.up.k); const round = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fill(); };
         ART.cells.forEach(([x, y, w, h], i) => { const z = this.hops['s' + i] || 0, full = this.party > 0, last = !full && i === kept.stars - 1 || full && i === 9, s = last ? this.stamp : 0, wave = full && !still ? M.sin(t * 9 - i * .8) : 0, Y = y + h / 2 - M.sin(z * M.PI) * 14 - wave * 7, X = x + w / 2; c.fillStyle = GREY; round(X - w / 2, Y - h / 2, w, h, 6); if (i < kept.stars || full) { const e = s > .62 ? 0 : 1; if (e) put(c, 'pip', X, Y, 1 + (still ? 0 : s * 1.5) + z * .2, '#000', still ? 0 : s * 2 + wave * .2); } });
@@ -91,7 +91,7 @@ const ART = {"dot":[1103,545,1121.5,564.0,25,26,"M14.2 30.9C10.7 29.7 8.3 27.7 6
         c.save(); c.translate(L.dn.x, L.dn.y); c.scale(L.dn.k, L.dn.k); for (const k of PADS) { const v = this.hot[k] || 0, g = P[k]; put(c, k, g.cx, g.cy + v * 7, 1 - v * .2, '#000', k === 'del' ? 0 : v * (k % 2 ? .06 : -.06)); } c.restore();
         // ---- confetti of little stars, and the fancy one: it swells up, twirls, then dives into the star button on its way to the collection
         this.bits = this.bits.filter(b => { b.a -= dt * .95; if (b.a <= 0) return false; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - dt * 1.5; b.vy *= 1 - dt * 1.5; c.globalAlpha = M.min(1, b.a * 1.6); if (b.d) { c.fillStyle = b.c; c.beginPath(); c.arc(b.x, b.y, b.r * 11, 0, TAU); c.fill(); } else put(c, 'pip', b.x, b.y, b.r, b.c, b.w + t * 1.5); return true; }); c.globalAlpha = 1;
-        if (this.prize > 0) { const was = this.prize; this.prize = ease(was, 1); const a = 2.6 - this.prize, up = M.min(1, a / .55), out = cl((a - 1.95) / .65), e = 1 - (1 - up) ** 3 * M.cos(up * 7), o = out * out, y0 = (H - 92) * .5, big = M.min(W, H) * .25; c.globalAlpha = M.min(1, up * 3) * (1 - cl((out - .85) / .15)); c.save(); c.translate(W / 2, y0 + (H - 52 - y0) * o); if (!still) c.rotate((1 - up) * -2.4 + o * 5); window.goldStar(c, 0, 0, M.max(1, big * e * (1 - o * .82)), t * 2); c.restore(); c.globalAlpha = 1; if (was > .06 && this.prize <= .06) { this.burst(W / 2, H - 52, 14); S.glass(93, .2, 0); S.wood(69, .3, 0); S.tick(.3, 3600, 0); } }
+        if (this.prize > 0) { const was = this.prize; this.prize = ease(was, 1); const a = 2.6 - this.prize, up = M.min(1, a / .55), out = cl((a - 1.95) / .65), e = 1 - (1 - up) ** 3 * M.cos(up * 7), o = out * out, y0 = (H - 92) * .5, big = M.min(W, H) * .25; c.globalAlpha = M.min(1, up * 3) * (1 - cl((out - .85) / .15)); c.save(); c.translate(W / 2, y0 + (H - 52 - y0) * o); if (!still) c.rotate((1 - up) * -2.4 + o * 5); window.goldStar(c, 0, 0, M.max(1, big * e * (1 - o * .82)), t * 2); c.restore(); c.globalAlpha = 1; if (was > .06 && this.prize <= .06) { this.burst(W / 2, H - 52, 14); S.blip(74, .15, 0); S.blip(81, .15, 0, .07); S.wood(69, .3, 0); S.tick(.3, 3600, 0); } }
       }
     };
   };

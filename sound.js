@@ -99,7 +99,27 @@ window.S = (() => {
     use && use(takes);
   }
 
+  // a small thinking machine. Every voice is one wave bending another, dry and close, with no ringing tail
+  function beep(dest, t, m, dur, vol, ratio = 1, bend = 2.2, slide = 0) { // short and flat like a real beeper, buzzy at the front, clearing as it goes
+    const f = midi(m), o = ac.createOscillator(), w = ac.createOscillator(), d = ac.createGain(), g = ac.createGain();
+    o.frequency.setValueAtTime(f, t); w.frequency.setValueAtTime(f * ratio, t); if (slide) { o.frequency.exponentialRampToValueAtTime(midi(m + slide), t + dur); w.frequency.exponentialRampToValueAtTime(midi(m + slide) * ratio, t + dur); }
+    d.gain.setValueAtTime(f * bend, t); d.gain.exponentialRampToValueAtTime(f * bend * .25 + 1, t + dur); w.connect(d); d.connect(o.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.setValueAtTime(vol, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); g.connect(dest); o.start(t); w.start(t); o.stop(t + dur + .02); w.stop(t + dur + .02);
+  }
   const api = {
+    blip: ok((m, v = .16, pan = 0, delay = 0) => { const t = ac.currentTime + delay; beep(bus(1, .02, pan), t, m, .055, v, 2, 1.1); }),
+    // it reads your digits back at speed, then says 'bee-BOOP', yes
+    compute: ok((digits, up = 0, pan = 0) => {
+      const t = ac.currentTime + .02, g = bus(.42, .012, pan), L = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22], n = Math.max(4, digits.length * 2);
+      for (let i = 0; i < n; i++) beep(g, t + i * .032, 69 + L[digits[i % digits.length]] + (i >= digits.length ? 5 : 0), .024, .1, 2, .9);
+      const a = t + n * .032 + .03, k = 62 + up; beep(g, a, k, .085, .2, 1, 1.8); beep(g, a + .1, k + 7, .2, .22, 1, 2.1, .35); beep(g, a + .1, k + 19, .11, .05, 2, .6); tone(g, 'sine', midi(k - 12), a + .1, .004, .16, .26); noise(g, a, .012, .16, 'bandpass', 2400, 2); noise(g, a + .1, .012, .2, 'bandpass', 1700, 2);
+    }),
+    // ten in a row: the whole machine powers up, runs through its memory, and cheers in its own way
+    jackpot: ok((delay = 0) => {
+      const t = ac.currentTime + delay, g = bus(.44, .02, 0), A = [0, 7, 12, 3, 10, 15, 7, 12, 19, 10, 15, 22, 12, 19, 24, 27]; A.forEach((v, i) => { const b = bus(.5, .015, i % 2 ? .5 : -.5); beep(b, t + i * .048, 57 + v, .036, .1, 2, 1.2); if (i % 4 === 0) noise(g, t + i * .048, .014, .2, 'bandpass', 1500 + i * 90, 2); });
+      tone(g, 'sine', 48, t, .5, .5, .26, 150); const a = t + .84; [[0, 62, .09], [.12, 62, .09], [.24, 69, .09], [.36, 74, .36]].forEach(([d, m, l], i) => { beep(g, a + d, m, l, .18, 1, 2); beep(g, a + d, m + (i === 3 ? 4 : 5), l, .08, 1, 1.4); tone(g, 'sine', midi(m - 24), a + d, .004, l, .26); noise(g, a + d, .014, .2, 'bandpass', 1800, 2); });
+    }),
     midi, R, boot, root: ok(root), onNote: null,
     aside(f) { const was = beside; beside = true; try { return f(); } finally { beside = was; } }, rig: () => ac && { ac, live, loops },
     // the little band: drums, and a round "doo" of a voice
