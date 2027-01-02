@@ -18,13 +18,13 @@ window.makeVoyager = G => {
   const zat = s => { let i = 1; while (i < 7 && ZL[i] < s) i++; const f = (s - ZL[i - 1]) / (ZL[i] - ZL[i - 1]), a = ZIG[i - 1], b = ZIG[i]; return { i, x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, g: (b[1] - a[1]) / (ZL[i] - ZL[i - 1]) }; };
   const znear = (px, py) => { let b = [1e9, 0]; for (let i = 1; i < 8; i++) { const p = ZIG[i - 1], q = ZIG[i], L = ZL[i] - ZL[i - 1], f = cl(((px - p[0]) * (q[0] - p[0]) + (py - p[1]) * (q[1] - p[1])) / L / L, 0, 1), d = M.hypot(px - p[0] - (q[0] - p[0]) * f, py - p[1] - (q[1] - p[1]) * f); if (d < b[0]) b = [d, ZL[i - 1] + L * f]; } return b; };
   const beads = [[579.8, 318], [592.8, 330.8], [662, 327.3], [672.6, 338.7], [733.6, 324.8], [745.2, 336.6]].map(([a, b], i) => { const s = znear(a, b)[1]; return { s, home: s, v: 0, i, c: hot(i), h: 0 }; });
-  const CHORDS = [[0, 5, 7, 9, 5], [0, 2, 5, 9, 2], [0, 2, 5, 10, 10], [0, 2, 4, 7, 0]], TUNES = [{ c: [0, 1, 2], n: [0, 2, 3, 5, 4, 2, 3, 5, 6] }, { c: [2, 3, 0], n: [4, 3, 2, 3, 4, 5, 6, 5, 4] }, { c: [1, 2, 3], n: [1, 3, 5, 4, 3, 6, 5, 4, 7] }, { c: [1, 3, 0], n: [2, 4, 3, 5, 3, 4, 6, 5, 3] }];
+  const CHORDS = [[0, 5, 7, 9, 5], [0, 2, 5, 9, 2], [0, 2, 5, 10, 10], [0, 2, 4, 7, 0]];
   const COLS = 27, cols = Array.from({ length: COLS }, (_, i) => ({ h: 0, c: hot(i) }));
   const ink = (c = INK, w = 1) => { pen.strokeStyle = c; pen.lineWidth = lw * w / k0; pen.stroke(); }, circ = (X, Y, r) => { pen.beginPath(); pen.arc(X, Y, M.max(0, r), 0, TAU); }, fill = (c, a = 1) => { pen.globalAlpha = a; pen.fillStyle = c; pen.fill(); pen.globalAlpha = 1; }, L = (...p) => { pen.beginPath(); for (let i = 0; i < p.length; i += 2) pen[i ? 'lineTo' : 'moveTo'](p[i], p[i + 1]); };
 
   const me = {
     name: 'Voyager', full: 1, box: [0, 0, 1, 1], bg: [SKY, SKY], root: 50, on: new Map(), P: null, waves: [], all: 0,
-    disc: { a: 0, w: .12, e: 0 }, needle: { x: 0, v: 0, amp: 0 }, scanAt: -1, chord: 3, tune: null, tuneAt: 0, playAt: -1, ball: { x: 0, y: 0, vx: 0, vy: 0, c: 0, e: 0, sq: 0, tr: [], since: 0 }, atoms: [{ x: 608.5, a: 0, to: 0, e: 0 }, { x: 685.5, a: M.PI, to: M.PI, e: 0 }], photon: null, beat: 0, web: { a: 0, w: 0, held: null, tooth: 0, show: 0, gap: 0 }, tidy: -1,
+    disc: { a: 0, w: .12, e: 0 }, needle: { x: 0, v: 0, amp: 0 }, chord: 3, playAt: -1, ball: { x: 0, y: 0, vx: 0, vy: 0, c: 0, e: 0, sq: 0, tr: [], since: 0 }, atoms: [{ x: 608.5, a: 0, to: 0, e: 0 }, { x: 685.5, a: M.PI, to: M.PI, e: 0 }], photon: null, beat: 0, web: { a: 0, w: 0, held: null, tooth: 0, show: 0, gap: 0 }, tidy: -1,
     lay() {
       const { W, H } = G.size(), top = 26, room = H - 104 - top, kx = (W - 14) / 700, ky = room / 742, k = M.min(kx, ky), sx = M.min(kx, k * 1.45), sy = M.min(ky, k * 1.5), up = sy / k, mid = top + room / 2; lw = cl(k * 2.3, 1.25, 2.4);
       this.P = {}; for (const n in P) { const { o, g } = P[n], s = k * M.min(g, M.max(1, n === 'atom' ? g : up)); const m = mv[n]; this.P[n] = { o, s: s * m.z * (1 + m.up * .07), r: m.r, X: cl(W / 2 + (o[0] - 474) * sx + m.x * W, 14, W - 14), Y: cl(mid + (o[1] - 531) * sy + m.y * H, 14, H - 96) }; }
@@ -59,7 +59,7 @@ window.makeVoyager = G => {
     kick(vx, vy) { const b = this.ball; b.vx = vx; b.vy = vy; b.c++; b.e = 1; b.since = 0; },
     roll(v) { beads.forEach((b, i) => { b.v += v * (.7 + i * .12); b.h = 1; b.idle = 0; }); },
     go(n) { // what a drawing does when the wave from the middle reaches it
-      if (n === 'disc') { this.disc.w = 5; this.disc.e = 1; } else if (n === 'side') { this.needle.amp = 1; S.pluck(57, .16, -.4, 3); } else if (n === 'wave') this.playAt = 465; else if (n === 'zig') this.roll(95); else if (n === 'scan') this.play();
+      if (n === 'disc') { this.disc.w = 5; this.disc.e = 1; } else if (n === 'side') { this.needle.amp = 1; S.pluck(57, .16, -.4, 3); } else if (n === 'wave') this.playAt = 465; else if (n === 'zig') this.roll(95); else if (n === 'scan') this.hush();
       else if (n === 'ball') this.kick(120, 90); else if (n === 'stars') this.burst(); else if (n === 'atom') this.send(0); marks.filter(q => q.g === n).forEach(q => { q.h = 1; });
     },
     send(i) { if (this.photon) return; this.flip(i); this.photon = { i, f: 0 }; },
@@ -71,7 +71,7 @@ window.makeVoyager = G => {
       else if (n === 'side') { this.sing = this.sing || S.hum('glass'); this.needle.held = p.id; this.needle.amp = 1; S.tick(.3, 2200, pn); this.move(p); }
       else if (n === 'wave') { this.reed = this.reed || S.hum('oo'); this.playAt = -1; f.x0 = this.to(n, p)[0]; }
       else if (n === 'zig') { const [a, b] = this.to(n, p); let w = null, d = M.max(9, 20 / this.P.zig.s); for (const q of beads) { const z = zat(q.s), e = M.hypot(z.x - a, z.y - b); if (e < d) { d = e; w = q; } } if (w) { f.bead = w; w.held = p.id; w.h = 1; w.idle = 0; S.wood(69 + PENT[w.i], .4, pn); } else { this.roll(60 + M.random() * 60); S.wood(57, .5, pn); } }
-      else if (n === 'scan') { this.scanAt = -1; this.chord++; this.bass(pn, .1); this.paint(p, f); }
+      else if (n === 'scan') { this.chord++; this.bass(pn, .1); this.paint(p, f); }
       else if (n === 'ball') { const [a, b] = this.to(n, p); if (M.hypot(a - 635 - this.ball.x, b - 569.5 - this.ball.y) < 38) { f.off = [this.ball.x - a, this.ball.y - b]; this.ball.held = p.id; this.ball.c++; this.ball.e = 1; f.v = [0, 0]; S.pluck(62 + PENT[this.ball.c % 8], .22, pn); } else { const X = a - 635 - this.ball.x, Y = b - 569.5 - this.ball.y, q = 190 / (M.hypot(X, Y) || 1); this.kick(X * q, Y * q); S.puff(.15, 1200, .2, pn); } }
       else if (n === 'stars') { const e = this.end(p), i = e >= 0 ? e : this.ray(p), [a, b] = this.to(n, p), X = a - 298.3, Y = b - 701.2; f.i = i; f.an = M.atan2(Y, X); f.d = M.hypot(X, Y); if (i >= 0 && i < 99 && (e >= 0 || f.d > rays[i].len * .62)) { f.end = 1; f.grow = rays[i].len - f.d; rays[i].tz = rays[i].len / rays[i].L; rays[i].held = 1; } else { this.web.held = p.id; this.web.w = 0; } S.knob(.26, pn); if (i >= 0 && i < 99) this.pulse(i, 1); } else { const q = this.mark(p); if (q) this.tap(q, p.X); }
     },
@@ -98,10 +98,10 @@ window.makeVoyager = G => {
     },
     col(i) { const q = cols[i]; q.h = 1; q.out = 0; q.c = `hsl(${i / COLS * 330 + 320},95%,52%)`; },
     sung(n, v = .12) { S.sing(this.voice(n), v, this.pan(this.out('scan', 580 + n * 13.8, 460)[0]), 1.7); },
-    // the picture lines sing. The chord moves on with every touch, so stroke after stroke makes a song; a tap sings a short tune by itself
+    // the picture lines sing. The chord moves on with every touch, so stroke after stroke makes a song. Only what a finger touches is coloured in
     voice(n) { const c = CHORDS[this.chord % CHORDS.length]; return 57 + c[n % 4] + 12 * (n / 4 | 0); },
     bass(pn, v) { S.sing(45 + CHORDS[this.chord % CHORDS.length][4], v, pn * .4, 2.6, 0, .14); },
-    play() { this.scanAt = 0; this.tune = TUNES[this.tuneAt++ % TUNES.length]; cols.forEach(q => { q.h = M.min(q.h, .5); }); },
+    hush() { this.chord++; [0, 2, 3, 5].forEach((n, i) => S.sing(this.voice(n), .07, i * .3 - .3, 2.4, i * .12)); }, // answering the wave from the middle, without colouring anything in
     move(p) {
       const f = this.on.get(p.id); if (!f || !p.down) return; const d = M.hypot(p.X - f.X, p.Y - f.Y); f.moved += d; const pn = this.pan(p.X); if (f.lift) { this.carry(f, p); f.X = p.X; f.Y = p.Y; return; }
       if (f.n === 'disc') { const [a, b] = this.to('disc', p), an = M.atan2(b - 288.5, a - 257.5), q = M.atan2(M.sin(an - f.an), M.cos(an - f.an)); f.an = an; if (M.hypot(a - 257.5, b - 288.5) > 12) { this.spin(q); f.w = (f.w || 0) * .6 + q / .016 * .4; f.at = performance.now(); } }
@@ -124,7 +124,6 @@ window.makeVoyager = G => {
       if (f.n === 'disc') { this.disc.held = null; const v = performance.now() - (f.at || 0) < 90 ? f.w : 0; this.disc.w = f.moved < 8 ? 4.5 : cl(v || 0, -14, 14); }
       else if (f.n === 'side') this.needle.held = null; else if (f.n === 'wave' && f.moved <= 6) this.playAt = 465;
       else if (f.n === 'zig' && f.bead) { f.bead.held = null; if (f.moved < 6) f.bead.v = (f.bead.i % 2 ? 1 : -1) * 150; }
-      else if (f.n === 'scan' && f.moved < 6) this.play();
       else if (f.n === 'ball' && f.off) { this.ball.held = null; if (f.moved < 6) { const a = M.random() * TAU; this.kick(M.cos(a) * 170, M.sin(a) * 170); } else this.kick(cl(f.v[0], -320, 320), cl(f.v[1], -320, 320)); }
     },
     spin(q) { // turn the record; every dash that passes the needle sounds
@@ -167,8 +166,7 @@ window.makeVoyager = G => {
       for (const b of beads) if (b.idle === 0 && M.abs(b.v) > 30) quiet = false; if (quiet) this.rest = (this.rest || 0) + dt; else this.rest = 0; if (this.rest > 2.2) for (const b of beads) if (b.held == null) { b.v = 0; b.idle = null; b.s += (b.home - b.s) * M.min(1, dt * 2.2); }
       at('zig', () => { L(...ZIG.flat()); ink(); for (const b of beads) { b.h = M.max(0, b.h - dt * .35); const z = zat(b.s); circ(z.x, z.y, 5.3 + b.h * 1.6); fill(SKY); if (b.h > .02) { fill(b.c, M.min(1, b.h * 1.6)); } ink(); const a = b.s / 5.3; circ(z.x + M.cos(a) * 2.5, z.y + M.sin(a) * 2.5, .9); if (b.h > .02) fill(INK, M.min(1, b.h * 2)); } });
       // picture lines filling the first frame
-      if (this.scanAt >= 0) { const a = this.scanAt; this.scanAt += dt * 9.5; const T = this.tune; for (let i = M.ceil(a); i < this.scanAt && i < COLS; i++) { this.col(i); if (i % 3 === 0) { if (i % 9 === 0) { this.chord = T.c[i / 9]; this.bass(.2, .1); } this.sung(T.n[i / 3], .14); } } if (this.scanAt >= COLS) { this.scanAt = -1; [0, 2, 3, 5].forEach((n, i) => S.sing(this.voice(n), .08, i * .3 - .3, 2.6, i * .09, .12)); this.ball.e = 1; this.ball.c++; } }
-      const busy = this.scanAt >= 0 || [...this.on.values()].some(f => f.n === 'scan' && !f.lift && performance.now() - (f.at || 0) < 1500); at('scan', () => { const X = i => 573.6 + i * 122 / (COLS - 1); cols.forEach((q, i) => { if (q.out) q.h = M.max(0, q.h - dt * 6); else if (!busy) q.h = M.max(0, q.h - dt * .32); if (q.h > .01) { const j = still ? 0 : (M.random() - .5) * 1.2; pen.globalAlpha = M.min(1, q.h * 2); L(X(i) + j, 415, X(i) + 2.6 + j, 508); pen.strokeStyle = q.c; pen.lineWidth = 4.2; pen.stroke(); pen.globalAlpha = 1; } });
+      const busy = [...this.on.values()].some(f => f.n === 'scan' && !f.lift && performance.now() - (f.at || 0) < 1500); at('scan', () => { const X = i => 573.6 + i * 122 / (COLS - 1); cols.forEach((q, i) => { if (q.out) q.h = M.max(0, q.h - dt * 6); else if (!busy) q.h = M.max(0, q.h - dt * .32); if (q.h > .01) { const j = still ? 0 : (M.random() - .5) * 1.2; pen.globalAlpha = M.min(1, q.h * 2); L(X(i) + j, 415, X(i) + 2.6 + j, 508); pen.strokeStyle = q.c; pen.lineWidth = 4.2; pen.stroke(); pen.globalAlpha = 1; } });
         pen.beginPath(); for (let i = 0; i < 8; i++) { const a = 574 + i * 4.1 + (still ? 0 : M.sin(t * 1.4 + i) * .35); pen[i ? 'lineTo' : 'moveTo'](a, i % 2 ? 415.5 : 507.5); pen.lineTo(a + 2, i % 2 ? 507.5 : 415.5); } ink(INK, .8); L(690.5, 507, 693, 415.5, 696, 507); ink(INK, .8); pen.beginPath(); pen.rect(571.5, 414, 126, 95); ink(); });
       // the circle that bounces in the second frame
       const b = this.ball; if (b.held == null) { b.x += b.vx * dt; b.y += b.vy * dt; let hit = 0; if (M.abs(b.x) > 32.5) { b.x = M.sign(b.x) * 32.5; hit = M.abs(b.vx); b.vx *= -.93; } if (M.abs(b.y) > 17) { b.y = M.sign(b.y) * 17; hit = M.max(hit, M.abs(b.vy)); b.vy *= -.93; } if (hit > 14) { b.sq = 1; b.c++; b.e = 1; S.wood(50 + PENT[b.c % 6], cl(hit / 420, .08, .5), .35); S.pluck(62 + PENT[b.c % 9], cl(hit / 1500, .03, .16), .35, 2); this.pops('ball', 635 + b.x * 1.9, 569.5 + b.y * 2.7, hot(b.c), 'dot', 2); } b.since += dt; const q = 1 - dt * (b.since > 5 ? 1.6 : .1); b.vx *= q; b.vy *= q; if (b.since > 5.5) { const w = M.min(1, dt * 2); b.x -= b.x * w; b.y -= b.y * w; } }

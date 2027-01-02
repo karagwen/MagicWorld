@@ -65,6 +65,9 @@
   function topOf(i) { // where the background's gradient has got to at the top middle of the screen
     const [a, b] = scenes[i].bg.map(rgb), R1 = Math.hypot(W, H) * .62, X = W * .08, Y = -H * .36, cx = W * .08, cy = H * .14, A = cx * cx + cy * cy - R1 * R1, B = X * cx + Y * cy, k = Math.min(1, (B - Math.sqrt(B * B - A * (X * X + Y * Y))) / A); return a.map((v, j) => v + (b[j] - v) * k);
   }
+  // Safari sometimes misses a change, or keeps a colour it saw while the map was open (which is also why nothing full-screen is position:fixed). So: fewer changes on the way, and once it has settled the page says its colour again, twice, one invisible shade apart
+  let strip = themed, due = [], said = 0, odd = 0;
+  function say(c) { const s = 'rgb(' + c.join(', ') + ')'; document.documentElement.style.backgroundColor = document.body.style.backgroundColor = s; const m = document.createElement('meta'); m.name = 'theme-color'; m.content = s; strip.replaceWith(m); strip = m; }
   function wear(e) {
     let c;
     if (go < 1 && old >= 0) { const a = sky || topOf(old), b = topOf(cur); c = a.map((v, j) => v + (b[j] - v) * e); dabbed = 0; }
@@ -73,7 +76,7 @@
       if (t < dabbed && sky) return; dabbed = t + .3; dab.drawImage(cv, 0, 0, cv.width, Math.max(1, 6 * dpr), 0, 0, 9, 1); const d = dab.getImageData(0, 0, 9, 1).data, L = []; for (let i = 0; i < 9; i++) L.push([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
       c = sky = L.sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2])[4];
     }
-    const s = 'rgb(' + c.map(Math.round).join(', ') + ')'; if (s === worn) return; worn = s; document.documentElement.style.backgroundColor = document.body.style.backgroundColor = s; themed.content = s;
+    c = c.map(Math.round); const s = c.join(), now = performance.now(); if (s !== worn) { if (go < 1 && now - said < 70) return; worn = s; said = now; odd = 0; say(c); due = [now + 260, now + 1300]; } else if (due.length && now > due[0]) { due.shift(); odd ^= 1; say([c[0], c[1], c[2] + (odd ? c[2] > 127 ? -1 : 1 : 0)]); }
   }
   function world(i, z, dt) {
     const s = scenes[i], b = s.box, k = fit(i) * z;
