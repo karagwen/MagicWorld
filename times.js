@@ -38,7 +38,8 @@ const ART = {"dot":[1103,545,1121.5,564.0,25,26,"M14.2 30.9C10.7 29.7 8.3 27.7 6
       lay() { // her page, as big as it fits; split in two halves when the screen is short and wide
         const { W, H } = G.size(), room = H - 92 - 24, L = { W, H }, side = room < 380 && W > H;
         if (side) { const k = M.min(room / 800, (W - 60) / 1500), ka = M.min(k * 1.15, (W / 2 - 30) / BW); L.up = { k: ka, x: W * .27 - (BX + BW / 2) * ka, y: 12 + room / 2 - 568 * ka }; L.dn = { k, x: W * .74 - (BX + BW / 2) * k, y: 12 + room / 2 - 1361 * k }; }
-        else { const k = M.min((W - 36) / BW, room / 1486); L.up = L.dn = { k, x: W / 2 - (BX + BW / 2) * k, y: 12 + room / 2 - 1029 * k }; } return L;
+        else { const k = M.min((W - 36) / BW, room / 1486); L.up = L.dn = { k, x: W / 2 - (BX + BW / 2) * k, y: 12 + room / 2 - 1029 * k }; }
+        L.low = M.max(0, M.min((38 - L.up.y) / L.up.k - 286, ROW - 78 - 349)); return L; // the ten boxes keep clear of the haze a phone puts over the top of a page, but never touch the sum
       },
       eq() { const q = this.q; return [...String(q.a), SIGN[q.kind], ...String(q.b), 'eq']; },
       line(L, size, gap) { // spaces a row of pieces out, each by its own width
@@ -63,7 +64,7 @@ const ART = {"dot":[1103,545,1121.5,564.0,25,26,"M14.2 30.9C10.7 29.7 8.3 27.7 6
         const d = [(p.X - L.dn.x) / L.dn.k, (p.Y - L.dn.y) / L.dn.k], u = [(p.X - L.up.x) / L.up.k, (p.Y - L.up.y) / L.up.k]; let best = null, far = 1; for (const k of PADS) { const g = P[k], cx = [1137, 1388, 1651][PADS.indexOf(k) === 9 ? 1 : PADS.indexOf(k) === 10 ? 2 : PADS.indexOf(k) % 3], e = M.max(M.abs(d[0] - cx) / 130, M.abs(d[1] - g.cy) / 120); if (e < far) { far = e; best = k; } } // generous, unseen edges: the keys are only numbers
         if (best) { this.held.set(p.id, best); this.press(best); return; }
         if (u[0] > BX - 20 && u[0] < BX + BW + 20) {
-          const i = ART.cells.findIndex(q => M.abs(u[0] - q[0] - q[2] / 2) < 36 && M.abs(u[1] - q[1] - q[3] / 2) < 60); if (i >= 0) { this.hops['s' + i] = 1; i < kept.stars ? S.blip(69 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i], .16, pn) : S.wood(66 + i, .24, pn); S.tick(.22, 3600 + i * 90, pn); return; }
+          const i = ART.cells.findIndex(q => M.abs(u[0] - q[0] - q[2] / 2) < 36 && M.abs(u[1] - L.low - q[1] - q[3] / 2) < 60); if (i >= 0) { this.hops['s' + i] = 1; i < kept.stars ? S.blip(69 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21][i], .16, pn) : S.wood(66 + i, .24, pn); S.tick(.22, 3600 + i * 90, pn); return; }
           if (M.abs(u[1] - ROW) < 90) { const j = (this.at || []).findIndex(q => M.abs(u[0] - q[0]) < q[1] / 2 + 14); if (j >= 0) return void this.chime(j, pn); }
           if (u[1] > BAR[1] && u[1] < BAR[1] + BAR[3]) { this.hops.bar = 1; S.wood(52, .3, pn); S.tick(.24, 1800, pn); return; }
         } return false;
@@ -79,7 +80,7 @@ const ART = {"dot":[1103,545,1121.5,564.0,25,26,"M14.2 30.9C10.7 29.7 8.3 27.7 6
         if (this.party > 0) { this.party -= dt; this.shower -= dt; if (this.shower <= 0) { this.shower = .11; this.burst(W * (.12 + R() * .76), R() * (H - 92) * .85 + 8, still ? 3 : 10, 1.35); S.tick(.12, 1800 + R() * 2200, R() * 1.6 - .8); } }
         // ---- the ten boxes and the little stars in them
         c.save(); c.translate(L.up.x, L.up.y); c.scale(L.up.k, L.up.k); const round = (x, y, w, h, r) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); c.fill(); };
-        ART.cells.forEach(([x, y, w, h], i) => { const z = this.hops['s' + i] || 0, full = this.party > 0, last = !full && i === kept.stars - 1 || full && i === 9, s = last ? this.stamp : 0, wave = full && !still ? M.sin(t * 9 - i * .8) : 0, Y = y + h / 2 - M.sin(z * M.PI) * 14 - wave * 7, X = x + w / 2; c.fillStyle = GREY; round(X - w / 2, Y - h / 2, w, h, 6); if (i < kept.stars || full) { const e = s > .62 ? 0 : 1; if (e) put(c, 'pip', X, Y, 1 + (still ? 0 : s * 1.5) + z * .2, '#000', still ? 0 : s * 2 + wave * .2); } });
+        ART.cells.forEach(([x, y0, w, h], i) => { const z = this.hops['s' + i] || 0, full = this.party > 0, last = !full && i === kept.stars - 1 || full && i === 9, s = last ? this.stamp : 0, wave = full && !still ? M.sin(t * 9 - i * .8) : 0, y = y0 + L.low, Y = y + h / 2 - M.sin(z * M.PI) * 14 - wave * 7, X = x + w / 2; c.fillStyle = GREY; round(X - w / 2, Y - h / 2, w, h, 6); if (i < kept.stars || full) { const e = s > .62 ? 0 : 1; if (e) put(c, 'pip', X, Y, 1 + (still ? 0 : s * 1.5) + z * .2, '#000', still ? 0 : s * 2 + wave * .2); } });
         // ---- the question
         const eq = this.eq(); let size = 1, E = this.line(eq, 1, 17); if (E.w > BW - 10) { size = (BW - 10) / E.w; E = this.line(eq, size, 17 * size); } const x0 = BX + (BW - E.w) / 2; let n = 0; this.at = [];
         E.o.forEach((o, i) => { const z = this.hops[i] || 0, num = /^\d$/.test(o.k), X = x0 + o.x, Y = ROW - M.sin(z * M.PI) * 22 - (this.won > 0 && !still ? M.max(0, M.sin((1.1 - this.won) * 9 - i * .6)) * 12 : 0), k = num && this.flip > 0 && this.any ? this.any[n++ % 6] : o.k; this.at.push([X, o.w]); c.globalAlpha = num && this.flip > 0 ? .5 : 1; put(c, k, X, Y, size * (1 + z * .08)); c.globalAlpha = 1; });

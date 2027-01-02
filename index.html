@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="202701022111">
+<html lang="en" data-build="202701022122">
 <head>
 <meta charset="utf-8">
 <title>Tiny ink universe</title>
@@ -30,11 +30,12 @@ button:focus-visible{outline:3px solid #fbf7f0;outline-offset:2px}
 @keyframes tw{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(9deg) scale(1.06)}}
 @media(prefers-reduced-motion:reduce){#next img{animation:none}}
 [hidden]{display:none!important}
-.acct{position:absolute;z-index:1;top:max(16px,env(safe-area-inset-top,0px));left:0;right:0;display:grid;place-items:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
+.acct{position:absolute;z-index:1;top:max(40px,env(safe-area-inset-top,0px));left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px;padding:0 16px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
 .acct.on{opacity:1;visibility:visible;transition:opacity .25s}.acct.on button{pointer-events:auto}
 .acct button,.card button,.card input{font:400 22px/1.2 "My Ink",ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",Nunito,system-ui,sans-serif;color:#1d1420;border:3px solid #1d1420;background:#fffdf8;cursor:pointer;touch-action:manipulation}
+.acct .name{min-width:0;padding:6px 4px;border:0;background:none;font-size:34px;line-height:1.2;white-space:nowrap}
 .acct .pill{min-height:48px;padding:0 22px;border-radius:26px 20px 28px 18px/20px 27px 19px 26px;box-shadow:3px 4px 0 rgba(90,45,0,.22)}
-.acct .face{width:72px;height:72px;padding:0;font-size:32px;line-height:1;border-radius:50%;box-shadow:3px 4px 0 rgba(90,45,0,.22)}
+.acct .face{flex:none;width:72px;height:72px;padding:0;font-size:32px;line-height:1;border-radius:50%;box-shadow:3px 4px 0 rgba(90,45,0,.22)}
 .acct .face,.faces button{background-size:cover!important;background-position:center!important;background-origin:border-box}
 .faces{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 14px}.faces button{flex:none;width:min(72px,calc((100% - 28px)/3));aspect-ratio:1;padding:0;border-radius:50%}.faces button[aria-pressed=true]{outline:4px solid #0b0a4e;outline-offset:3px}.faces button:active{transform:scale(.94)}
 .eye{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
@@ -75,26 +76,26 @@ button:focus-visible{outline:3px solid #fbf7f0;outline-offset:2px}
 <body>
 <canvas id="c" tabindex="0" role="application" aria-label="A floating drawing. Tap or drag it to play sounds. Press Enter to tap its centre."></canvas>
 <button id="next" type="button" aria-label="Next drawing. Press the up arrow for a map of all drawings"></button>
-<script src="font.js?v=202701022111"></script>
-<script>window.VER = '?v=202701022111';</script>
-<script src="cuts.js?v=202701022111"></script>
-<script src="kyle.js?v=202701022111"></script>
-<script src="sound.js?v=202701022111"></script>
-<script src="rules.js?v=202701022111"></script>
-<script src="puzzles.js?v=202701022111"></script>
-<script src="cloud.js?v=202701022111"></script>
-<script src="stats.js?v=202701022111"></script>
-<script src="pedal.js?v=202701022111"></script>
-<script src="music.js?v=202701022111"></script>
-<script src="voyager.js?v=202701022111"></script>
-<script src="times.js?v=202701022111"></script>
-<script src="micro.js?v=202701022111"></script>
-<script src="camera.js?v=202701022111"></script>
-<script src="scenes.js?v=202701022111"></script>
-<script src="runaway.js?v=202701022111"></script>
-<script src="faces.js?v=202701022111"></script>
-<script src="account.js?v=202701022111"></script>
-<script src="map.js?v=202701022111"></script>
-<script src="main.js?v=202701022111"></script>
+<script src="font.js?v=202701022122"></script>
+<script>window.VER = '?v=202701022122';</script>
+<script src="cuts.js?v=202701022122"></script>
+<script src="kyle.js?v=202701022122"></script>
+<script src="sound.js?v=202701022122"></script>
+<script src="rules.js?v=202701022122"></script>
+<script src="puzzles.js?v=202701022122"></script>
+<script src="cloud.js?v=202701022122"></script>
+<script src="stats.js?v=202701022122"></script>
+<script src="pedal.js?v=202701022122"></script>
+<script src="music.js?v=202701022122"></script>
+<script src="voyager.js?v=202701022122"></script>
+<script src="times.js?v=202701022122"></script>
+<script src="micro.js?v=202701022122"></script>
+<script src="camera.js?v=202701022122"></script>
+<script src="scenes.js?v=202701022122"></script>
+<script src="runaway.js?v=202701022122"></script>
+<script src="faces.js?v=202701022122"></script>
+<script src="account.js?v=202701022122"></script>
+<script src="map.js?v=202701022122"></script>
+<script src="main.js?v=202701022122"></script>
 </body>
 </html>

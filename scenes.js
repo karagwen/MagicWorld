@@ -1034,7 +1034,7 @@ window.makeScenes = (G) => {
     },
     draw(t, dt) {
       const { W, H } = G.size(), n = this.ROWS.length, top = H - 92; this.q += dt;
-      const head = 96, u = M.min(W * .3, (top - head - 10) / (n * 1.32), 190), gap = u * .36, room = W - u - gap - 44, x = ctx; let wide = 0;
+      const head = 120, u = M.min(W * .3, (top - head - 10) / (n * 1.32), 190), gap = u * .36, room = W - u - gap - 44, x = ctx; let wide = 0;
       for (const r of this.ROWS) { // the number climbs one by one from what it was when you last looked
         const T = STATS.total(r.k); r.pop = r.pop || []; if (r.n == null) { r.n = STATS.seen[r.k]; r.w8 = .75; } r.w8 -= dt; if (r.n > T) r.n = T;
         if (r.n < T && r.w8 <= 0) { r.n += M.max(1, M.ceil((T - r.n) / 14)); r.w8 = .13; r.hop = 1; r.o = M.max(r.o || 0, .6); S.tick(.28, 1700 + (r.n % 7) * 190, .2); S.bell(65 + PENT[r.n % 13], .12, .2, 2); if (r.n >= T) S.glass(89, .14, .2); } STATS.seen[r.k] = r.n;
