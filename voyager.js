@@ -69,7 +69,7 @@ window.makeVoyager = G => {
       else if (n === 'atom') { const a = this.to('atom', p)[0]; this.send(a < 647 ? 0 : 1); }
       else if (n === 'disc') { const [a, b] = this.to(n, p); f.an = M.atan2(b - 288.5, a - 257.5); this.disc.held = p.id; this.disc.e = 1; this.hiss = this.hiss || S.hum('breath'); S.click(62, .3, pn); }
       else if (n === 'side') { this.sing = this.sing || S.hum('glass'); this.needle.held = p.id; this.needle.amp = 1; S.tick(.3, 2200, pn); this.move(p); }
-      else if (n === 'wave') { this.reed = this.reed || S.hum('oo'); this.playAt = -1; f.x0 = this.to(n, p)[0]; }
+      else if (n === 'wave') { this.reed = this.reed || S.synth(); this.playAt = -1; f.x0 = this.to(n, p)[0]; }
       else if (n === 'zig') { const [a, b] = this.to(n, p); let w = null, d = M.max(9, 20 / this.P.zig.s); for (const q of beads) { const z = zat(q.s), e = M.hypot(z.x - a, z.y - b); if (e < d) { d = e; w = q; } } if (w) { f.bead = w; w.held = p.id; w.h = 1; w.idle = 0; S.wood(69 + PENT[w.i], .4, pn); } else { this.roll(60 + M.random() * 60); S.wood(57, .5, pn); } }
       else if (n === 'scan') { this.chord++; this.bass(pn, .1); this.paint(p, f); }
       else if (n === 'ball') { const [a, b] = this.to(n, p); if (M.hypot(a - 635 - this.ball.x, b - 569.5 - this.ball.y) < 38) { f.off = [this.ball.x - a, this.ball.y - b]; this.ball.held = p.id; this.ball.c++; this.ball.e = 1; f.v = [0, 0]; S.pluck(62 + PENT[this.ball.c % 8], .22, pn); } else { const X = a - 635 - this.ball.x, Y = b - 569.5 - this.ball.y, q = 190 / (M.hypot(X, Y) || 1); this.kick(X * q, Y * q); S.puff(.15, 1200, .2, pn); } }
@@ -130,8 +130,8 @@ window.makeVoyager = G => {
       const D = this.disc, a = D.a; D.a += q; if (D.e < .05) return; for (const r of ring) { const u = (r.an + a) / TAU, v = (r.an + a + q) / TAU; if (M.floor(u) !== M.floor(v) && !(r.h > .8)) { r.h = 1; const n = PENT[r.i * 5 % 11], v0 = .1 + .16 * D.e; r.bar ? S.pluck(62 + n, v0, -.2, 2) : S.tick(v0 * .8, 1700 + n * 90, -.2); } }
     },
     read(a, b) { // the picture signal, played from a to b
-      const lo = M.min(a, b), hi = M.max(a, b); let y = 0, n = 0; line.forEach((q, i) => { if (q.x >= lo - 1 && q.x <= hi + 1) { q.h = 1; y += q.y; n++; const u = line[i - 1], v = line[i + 1]; if (u && v && q.y < u.y && q.y <= v.y && q.x > lo && q.x <= hi) S.tick(.2, 1500 + (248 - q.y) * 55, this.pan(this.out('wave', q.x, 0)[0])); } }); if (n) this.tone = 45 + M.round((250 - y / n) / 57 * 24);
-      this.loud = .16;
+      const lo = M.min(a, b), hi = M.max(a, b); let y = 0, n = 0; line.forEach(q => { if (q.x >= lo - 1 && q.x <= hi + 1) { q.h = 1; y += q.y; n++; } }); if (n) this.tall = cl((250 - y / n) / 57, 0, 1); this.part = b < 540 ? 0 : b < 640 ? 1 : b < 716 ? 2 : 3; // four parts to the line, four chords
+      this.loud = .5;
     },
 
     draw(t, dt) {
@@ -156,9 +156,10 @@ window.makeVoyager = G => {
         pen.save(); pen.translate(N.x, f(px)); this.head(); pen.restore(); });
       if (held('side')) for (const q of marks) if (q.g === 'side' && M.abs(q.X - (364 + N.x * .52)) < 6) q.h = M.max(q.h, .7);
       // the picture signal
-      if (this.playAt >= 0) { this.reed = this.reed || S.hum('oo'); const a = this.playAt; this.playAt += dt * 150; this.read(a, M.min(807, this.playAt)); if (this.playAt > 807) this.playAt = -1; }
-      this.loud = M.max(0, (this.loud || 0) - dt * .9); if (this.reed) this.reed.set(this.tone || 57, this.loud > .02 ? this.loud : 0, .03);
-      at('wave', () => { const w = q => still ? 0 : q.h * 5 * M.sin(q.x * .5 - t * 22); L(...line.flatMap(q => [q.x, q.y + w(q)])); ink(); line.forEach((q, i) => { if (i && q.h > .02) { const o = line[i - 1]; L(o.x, o.y + w(o), q.x, q.y + w(q)); pen.globalAlpha = q.h; ink(`hsl(${(q.x - 465) * 1.05 + 300},95%,50%)`, 1 + 2.2 * q.h); pen.globalAlpha = 1; } }); line.forEach(q => { q.h = M.max(0, q.h - dt * .8); });
+      if (this.playAt >= 0) { this.reed = this.reed || S.synth(); const a = this.playAt; this.playAt += dt * 88; this.read(a, M.min(807, this.playAt)); if (this.playAt > 807) this.playAt = -1; }
+      this.loud = M.max([...this.on.values()].some(f => f.n === 'wave' && f.v && !f.lift) ? .34 : 0, (this.loud || 0) - dt * .8); // it hangs in the air for as long as the finger stays
+      if (this.reed) { const c = CHORDS[this.part || 0], tall = this.soft = (this.soft || 0) + ((this.tall || 0) - (this.soft || 0)) * M.min(1, dt * 7), n = M.round(tall * 7); this.reed.set([45 + c[4], 57 + c[1], 57 + c[2 + (this.part === 3 ? 1 : 0)], 57 + c[n % 4] + 12 * (n / 4 | 0)], this.loud > .02 ? this.loud : 0, tall); }
+      at('wave', () => { const w = q => still ? 0 : q.h * 5 * M.sin(q.x * .5 - t * 22); L(...line.flatMap(q => [q.x, q.y + w(q)])); ink(); line.forEach((q, i) => { if (i && q.h > .02) { const o = line[i - 1]; L(o.x, o.y + w(o), q.x, q.y + w(q)); pen.globalAlpha = q.h; ink(`hsl(${(q.x - 465) * 1.05 + 300},95%,50%)`, 1 + 2.2 * q.h); pen.globalAlpha = 1; } }); line.forEach(q => { q.h = M.max(0, q.h - dt * .5); });
         if (this.playAt >= 0) { L(this.playAt, 184, this.playAt, 254); ink('#ffffff', 2); } });
       // beads on the zigzag: they roll down, climb, knock into each other, and wander home
       let quiet = true; for (let r = 0; r < 3; r++) { const h = dt / 3; for (const b of beads) { if (b.held != null) { quiet = false; continue; } if (b.v === 0 && b.idle !== 0) continue; const i0 = zat(b.s).i; b.v += zat(b.s).g * 420 * h; b.v *= 1 - h * .5; b.s += b.v * h; if (b.s < 3 || b.s > ZT - 3) { b.s = cl(b.s, 3, ZT - 3); b.v *= -.7; S.wood(76, .2, .5); } const i1 = zat(b.s).i; if (i1 !== i0 && M.abs(b.v) > 25) { b.h = 1; S.wood(60 + PENT[i1 + b.i % 3], cl(M.abs(b.v) / 700, .08, .4), this.pan(this.out('zig', zat(b.s).x, 0)[0])); } }

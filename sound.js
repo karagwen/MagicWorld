@@ -246,6 +246,19 @@ window.S = (() => {
       };
       hums.add(h); return h;
     }),
+    // an ambient synth: three warm notes and a lead that glides, each a pair of slightly untuned waves, drifting slowly through a filter and echoing from side to side. set([low, mid, high, lead], how loud, how open)
+    synth: ok(() => {
+      const g = ac.createGain(), b = silent(() => bus(.2, .55)), lp = ac.createBiquadFilter(), lfo = ac.createOscillator(), lg = ac.createGain(), os = [], t0 = ac.currentTime; let dead = false, up = false;
+      g.gain.value = 0; lp.type = 'lowpass'; lp.Q.value = 1.1; lp.frequency.value = 300; lfo.frequency.value = .17; lg.gain.value = 260; lfo.connect(lg); lg.connect(lp.detune); lfo.start(); os.push(lfo);
+      const V = [.3, .24, .22, .34].map((a, i) => [-6, 7].map(d => { const o = ac.createOscillator(), v = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), w = ac.createOscillator(), wg = ac.createGain(); o.type = i < 3 ? 'sawtooth' : 'triangle'; o.detune.value = d; v.gain.value = a * (i < 3 ? .42 : 1); if (p.pan) p.pan.value = d / 10 * (i % 2 ? 1 : -1); w.frequency.value = R(.13, .4); wg.gain.value = 5; w.connect(wg); wg.connect(o.detune); o.connect(v); v.connect(p); p.connect(lp); o.start(); w.start(); os.push(o, w); return o; }));
+      const l = ac.createDelay(1), r = ac.createDelay(1), fb = ac.createGain(), dg = ac.createGain(), pl = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), pr = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); l.delayTime.value = .36; r.delayTime.value = .36; fb.gain.value = .42; dg.gain.value = .38; if (pl.pan) { pl.pan.value = -.8; pr.pan.value = .8; }
+      lp.connect(g); g.connect(b); g.connect(l); l.connect(pl); pl.connect(dg); l.connect(r); r.connect(pr); pr.connect(dg); r.connect(fb); fb.connect(l); dg.connect(b);
+      const h = {
+        set(m, v, open = .5) { if (dead) return; const t = ac.currentTime; if (v > .02 !== up) { up = !up; if (up) note(); } V.forEach((pair, i) => pair.forEach(o => o.frequency.setTargetAtTime(midi(m[i]), t, i < 3 ? .11 : .07))); lp.frequency.setTargetAtTime(320 * 2 ** (open * 2.9), t, .12); g.gain.setTargetAtTime(v, t, v > .02 ? .13 : .42); },
+        kill() { dead = true; hums.delete(h); const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, .3); fb.gain.setTargetAtTime(0, t, .4); os.forEach(o => o.stop(t + 2.5)); }
+      };
+      hums.add(h); return h;
+    }),
     // whoosh in, then WHACK, then the voice lands on top of it
     kyle: ok(i => {
       const t = ac.currentTime + .005, b = bus(1, .22), n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), T = t + .12;
