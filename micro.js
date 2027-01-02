@@ -103,7 +103,7 @@ const ART = {"base": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAiwAAANaCAIA
         const [x, y] = q(), line = M.abs((x - 266) * 105 - (y - 122) * 96) / 142; if (x > 110 && x < 400 && y > 80 && y < 265 && (line < 48 || (this.slot >= 0 && x < 290 && y < 190))) { if (this.slot >= 0) { this.hit.eye = 1; this.look(true); } else { this.hit.eye = 1; S.wood(45, .35, P); S.tick(.2, 900, P, .03); this.nudge = 1; } return; }
         if (x > 225 && x < 590 && y > 455 && y < 630) { if (this.slot >= 0) { this.take(this.slot); return; } this.nudge = 1; S.click(66, .3, P); S.wood(52, .2, P); return; }
         if (x > 235 && x < 440 && y > 285 && y < 470) { this.lens = (this.lens + 1) % 3; S.click(60 + this.lens * 3, .35, P); [0, .06, .12].forEach((a, i) => S.tick(.24, 1500 + i * 300, P, a)); return; }
-        if (M.hypot(x - 544, y - 807) < 46) { this.hit.lamp = 1; this.lamp = !this.lamp; S.click(this.lamp ? 76 : 64, .36, P); S.wood(this.lamp ? 60 : 50, .34, P); S.tick(.34, this.lamp ? 3100 : 1500, P, .05); if (this.lamp) { S.glass(88, .1, P); S.bell(76, .1, P, 2.6, .06); S.bell(83, .08, P, 3, .14); } else S.puff(.1, 500, .3, P); return; }
+        if (M.hypot(x - 544, y - 807) < 46) { this.hit.lamp = 1; this.lamp = !this.lamp; S.click(this.lamp ? 76 : 64, .36, P); S.wood(this.lamp ? 60 : 50, .34, P); S.tick(.34, this.lamp ? 3100 : 1500, P, .05); if (!this.lamp) S.puff(.1, 500, .3, P); return; }
         if (M.hypot((x - 634) / 60, (y - 693) / 70) < 1) { [0, .05, .1, .16].forEach((a, i) => S.tick(.28, 1500 + (i % 2) * 600, P, a)); this.hit.big = 1; return; }
         if (x > 150 && x < 706 && y > 200 && y < 950) { S.wood(43 + M.round((950 - y) / 100), .32, P); S.click(58, .14, P); return; } return false;
       },
