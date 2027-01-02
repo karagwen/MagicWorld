@@ -143,9 +143,14 @@
     fx.push({ k: 'ring', x: p.X, y: p.Y, r: 4, c: '#fffaf2', a: .9, flat: 1 });
     S.tick(.16, 1200 + (1 - p.sy) * 2600, p.sx * 1.4 - .7); S.bell(S.root + 24 + [0, 2, 4, 7, 9][Math.floor(p.sx * 4.99)], .05, p.sx * 1.4 - .7, 2);
   }
-  cv.addEventListener('pointerdown', e => { e.preventDefault(); S.boot(); awake = true; if (go < .8) return; const p = mk(e, 'down'); if (!p) return; if (ran && go >= 1 && ran.hit(p.X, p.Y)) return ran.grab(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, p); if (scenes[cur].down(p) === false) space(p); });
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); S.boot(); awake = true; if (e.isPrimary) lost(); if (go < .8) return; const p = mk(e, 'down'); if (!p) return; if (ran && go >= 1 && ran.hit(p.X, p.Y)) return ran.grab(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} pts.set(e.pointerId, p); if (scenes[cur].down(p) === false) space(p); });
   cv.addEventListener('pointermove', e => { if (go < .8) return; const p = mk(e); if (!p) return; if (p.down) pts.set(e.pointerId, p); scenes[cur].move && scenes[cur].move(p); });
   const end = e => { S.boot(); if (!pts.has(e.pointerId)) return; const p = mk(e) || pts.get(e.pointerId); pts.delete(e.pointerId); scenes[cur].up && scenes[cur].up(p); };
+  // a phone sometimes forgets to say that a finger has gone (a screenshot, a swipe off the edge), so nothing may stay held down for ever
+  const lost = () => { for (const [id, p] of [...pts]) { pts.delete(id); scenes[cur].up && scenes[cur].up(p); } };
+  for (const n of ['touchend', 'touchcancel']) cv.addEventListener(n, e => { if (!e.touches.length) setTimeout(() => { if (!fingers) lost(); }, 60); });
+  let fingers = 0; for (const n of ['touchstart', 'touchend', 'touchcancel']) addEventListener(n, e => { fingers = e.touches.length; }, { capture: true, passive: true });
+  addEventListener('blur', lost); document.addEventListener('visibilitychange', () => { if (document.hidden) lost(); });
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   cv.addEventListener('contextmenu', e => e.preventDefault());
   for (const n of ['touchstart', 'touchmove']) cv.addEventListener(n, e => e.preventDefault(), { passive: false });
