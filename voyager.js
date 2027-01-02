@@ -71,7 +71,7 @@ window.makeVoyager = G => {
       else if (n === 'side') { this.sing = this.sing || S.hum('glass'); this.needle.held = p.id; this.needle.amp = 1; S.tick(.3, 2200, pn); this.move(p); }
       else if (n === 'wave') { this.reed = this.reed || S.synth(); this.playAt = -1; f.x0 = this.to(n, p)[0]; }
       else if (n === 'zig') { const [a, b] = this.to(n, p); let w = null, d = M.max(9, 20 / this.P.zig.s); for (const q of beads) { const z = zat(q.s), e = M.hypot(z.x - a, z.y - b); if (e < d) { d = e; w = q; } } if (w) { f.bead = w; w.held = p.id; w.h = 1; w.idle = 0; S.wood(69 + PENT[w.i], .4, pn); } else { this.roll(60 + M.random() * 60); S.wood(57, .5, pn); } }
-      else if (n === 'scan') { this.chord++; this.bass(pn, .1); this.paint(p, f); }
+      else if (n === 'scan') { this.chord++; (this.choir || []).forEach(q => q.h.fade(.9)); this.choir = []; this.bass(pn, .075); this.paint(p, f); }
       else if (n === 'ball') { const [a, b] = this.to(n, p); if (M.hypot(a - 635 - this.ball.x, b - 569.5 - this.ball.y) < 38) { f.off = [this.ball.x - a, this.ball.y - b]; this.ball.held = p.id; this.ball.c++; this.ball.e = 1; f.v = [0, 0]; S.pluck(62 + PENT[this.ball.c % 8], .22, pn); } else { const X = a - 635 - this.ball.x, Y = b - 569.5 - this.ball.y, q = 190 / (M.hypot(X, Y) || 1); this.kick(X * q, Y * q); S.puff(.15, 1200, .2, pn); } }
       else if (n === 'stars') { const e = this.end(p), i = e >= 0 ? e : this.ray(p), [a, b] = this.to(n, p), X = a - 298.3, Y = b - 701.2; f.i = i; f.an = M.atan2(Y, X); f.d = M.hypot(X, Y); if (i >= 0 && i < 99 && (e >= 0 || f.d > rays[i].len * .62)) { f.end = 1; f.grow = rays[i].len - f.d; rays[i].tz = rays[i].len / rays[i].L; rays[i].held = 1; } else { this.web.held = p.id; this.web.w = 0; } S.knob(.26, pn); if (i >= 0 && i < 99) this.pulse(i, 1); } else { const q = this.mark(p); if (q) this.tap(q, p.X); }
     },
@@ -97,11 +97,11 @@ window.makeVoyager = G => {
       for (let j = f.last; ; j += d) { if (wipe) { if (!first) cols[j].out = 1; } else this.col(j); const n = j / 3 | 0; if (n !== f.g) { f.g = n; this.sung(n); } if (j === i) break; } f.last = i;
     },
     col(i) { const q = cols[i]; q.h = 1; q.out = 0; q.c = `hsl(${i / COLS * 330 + 320},95%,52%)`; },
-    sung(n, v = .12) { S.sing(this.voice(n), v, this.pan(this.out('scan', 580 + n * 13.8, 460)[0]), 1.7); },
+    sung(n, v = .078) { const m = this.voice(n), L = this.choir = (this.choir || []).filter(q => q.m !== m || q.h.fade(.25)), h = S.choir(m, v, this.pan(this.out('scan', 580 + n * 13.8, 460)[0]), 4.6, 0, .15, .45); if (h) L.push({ m, h }); while (L.length > 10) L.shift().h.fade(.35); }, // long notes that pile up into a chord; the oldest make room
     // the picture lines sing. The chord moves on with every touch, so stroke after stroke makes a song. Only what a finger touches is coloured in
     voice(n) { const c = CHORDS[this.chord % CHORDS.length]; return 57 + c[n % 4] + 12 * (n / 4 | 0); },
-    bass(pn, v) { S.sing(45 + CHORDS[this.chord % CHORDS.length][4], v, pn * .4, 2.6, 0, .14); },
-    hush() { this.chord++; [0, 2, 3, 5].forEach((n, i) => S.sing(this.voice(n), .07, i * .3 - .3, 2.4, i * .12)); }, // answering the wave from the middle, without colouring anything in
+    bass(pn, v) { S.choir(45 + CHORDS[this.chord % CHORDS.length][4], v, pn * .4, 5, 0, .2, .6); },
+    hush() { this.chord++; [0, 2, 3, 5].forEach((n, i) => S.choir(this.voice(n), .07, i * .3 - .3, 2.4, i * .12)); }, // answering the wave from the middle, without colouring anything in
     move(p) {
       const f = this.on.get(p.id); if (!f || !p.down) return; const d = M.hypot(p.X - f.X, p.Y - f.Y); f.moved += d; const pn = this.pan(p.X); if (f.lift) { this.carry(f, p); f.X = p.X; f.Y = p.Y; return; }
       if (f.n === 'disc') { const [a, b] = this.to('disc', p), an = M.atan2(b - 288.5, a - 257.5), q = M.atan2(M.sin(an - f.an), M.cos(an - f.an)); f.an = an; if (M.hypot(a - 257.5, b - 288.5) > 12) { this.spin(q); f.w = (f.w || 0) * .6 + q / .016 * .4; f.at = performance.now(); } }
