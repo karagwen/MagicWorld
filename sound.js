@@ -60,6 +60,7 @@ window.S = (() => {
     return g;
   }
   const note = () => { if (api.onNote) api.onNote(ac.currentTime); }, silent = f => { quiet = true; try { return f(); } finally { quiet = false; } }; // a held voice only counts as played once it is heard
+  const M0 = d => Math.min(.85, .3 + d * .13);
   const ok = f => (...a) => { if (ac && ac.state !== 'closed') return f(...a); };
 
   function tone(dest, type, f, t, atk, dur, vol, f2) {
@@ -107,7 +108,18 @@ window.S = (() => {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.setValueAtTime(vol, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur);
     o.connect(g); g.connect(dest); o.start(t); w.start(t); o.stop(t + dur + .02); w.stop(t + dur + .02);
   }
+  // the soft ones: dry, close to the ear, and never quite the same twice
   const api = {
+    knob: ok((v = .25, pan = 0, hi = 0) => { // a heavy dial dropping into its notch
+      const t = ac.currentTime, g = bus(.95, .03, pan), d = R(.94, 1.06) * 2 ** (hi / 12); tone(g, 'sine', 235 * d, t, .0015, .045, v * 1.1, 130 * d); tone(g, 'triangle', 610 * d, t, .001, .016, v * .35, 420 * d); noise(g, t, .007, v * .8, 'bandpass', 1750 * d, 1.3); noise(g, t + R(.011, .016), .005, v * .28, 'bandpass', 2900 * d, 2); }),
+    reel: ok((v = .25, n = 0, pan = 0) => { // one tooth of a little plastic reel
+      const t = ac.currentTime, g = bus(.9, .03, pan), d = R(.97, 1.03) * 2 ** (n / 14); noise(g, t, .008, v, 'bandpass', 1500 * d, 4); tone(g, 'sine', 560 * d, t, .001, .014, v * .5, 430 * d); noise(g, t + .014, .004, v * .35, 'bandpass', 2300 * d, 3); }),
+    peg: ok((v = .4, pan = 0, delay = 0) => { // a wooden peg pressed home
+      const t = ac.currentTime + delay, g = bus(.95, .08, pan), d = R(.96, 1.04); tone(g, 'sine', 196 * d, t, .002, .11, v, 150 * d); tone(g, 'sine', 452 * d, t, .001, .05, v * .5); tone(g, 'sine', 1015 * d, t, .001, .02, v * .2); noise(g, t, .014, v * .6, 'bandpass', 900 * d, 1.1); noise(g, t + .034, .02, v * .2, 'lowpass', 1300, .7); }),
+    lift: ok((v = .3, pan = 0) => { // and pulled out again, with a tiny pop of air
+      const t = ac.currentTime, g = bus(.9, .06, pan); noise(g, t, .03, v * .3, 'bandpass', 1100, 1); tone(g, 'sine', 210, t + .012, .003, .055, v, 560); noise(g, t + .03, .006, v * .5, 'bandpass', 2000, 2); }),
+    pluck: ok((m, v = .2, pan = 0, dur = 2, delay = 0) => { // a wooden thumb piano: warm, a little nail at the front, gone before it can ring
+      const t = ac.currentTime + delay, g = bus(.85, .11, pan), f = midi(m) * R(.998, 1.002), l = M0(dur) * (1.25 - Math.min(.7, Math.max(0, m - 50) / 50)); tone(g, 'sine', f, t, .003, l, v); tone(g, 'triangle', f * 2.01, t, .002, l * .35, v * .13); tone(g, 'sine', f * 5.42, t, .001, .035, v * .16); noise(g, t, .009, v * .55, 'bandpass', 1300, 1.2); }),
     blip: ok((m, v = .16, pan = 0, delay = 0) => { const t = ac.currentTime + delay; beep(bus(1, .02, pan), t, m, .055, v, 2, 1.1); }),
     // it reads your digits back at speed, then says 'bee-BOOP', yes
     compute: ok((digits, up = 0, pan = 0) => {

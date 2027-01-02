@@ -997,7 +997,6 @@ window.makeScenes = (G) => {
       this.rg = this.rg.filter(g => { g.y -= dt * 85; g.x += (g.d + M.sin(t * 2 + g.d) * 14) * dt; g.z += dt * 17; g.a -= dt * .42; if (g.a <= 0) return false; ctx.globalAlpha = g.a; for (const [w, c] of [[9, '#161418'], [5.5, '#fbf7f0']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(g.x, g.y, g.z, g.z * .62, 0, 0, TAU); ctx.stroke(); } return true; }); ctx.globalAlpha = 1;
     } },
 
-  window.makeMusic(G), // the little band, and the loop pedal's home
   window.makeVoyager(G), // the drawings from the Golden Record's cover
   window.makeMicro(G), // the microscope and its box of slides
   { // the collection: everything you have caught, counted in Arakanian
@@ -1049,5 +1048,6 @@ window.makeScenes = (G) => {
           x.save(); x.globalAlpha = e; x.translate(X + q.w * k / 2, y - hop); x.rotate(M.sin(z * 12) * .16 * z); x.scale(k * (1 + z * .12), -k * (1 + z * .12)); x.translate(-(a + c) / 2, -(b + d) / 2); x.fillStyle = this.INK; x.strokeStyle = this.INK; x.lineJoin = 'round'; x.lineWidth = 16; x.fill(q.g.p); x.stroke(q.g.p); x.restore(); });
       });
     } },
+  window.makeMusic(G), // the little band, and the loop pedal's home
   ];
 };
