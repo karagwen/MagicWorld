@@ -689,7 +689,7 @@ window.makeScenes = (G) => {
     } },
 
   { // two ghosts, one above the other, perfectly still. Top: blinks, coos, its eyes change colour. Bottom: empty eyes that fill with scribbles when touched
-    name: 'Two ghosts', peek: [['ghost1', 'eyeL', 'eyeR'], 1560, 770, 150],
+    name: 'Two ghosts', peek: [['ghost1', 'eyeL', 'eyeR'], 1427, 795, 365],
     bg: ['#ffd98a', '#f5a638'], root: 48, box: [1428, 1080, 700, 1090], calm: 1, ex: 0, ey: 0, bl: 0, nb: 2, c: [0, 0], cz: [1, 1], sc: 0, n: 0, k: 0, sq: [null, null],
     down(p) {
       if (M.abs(p.x - 1428) > 370 || p.y < 500 || p.y > 1660) return false;
