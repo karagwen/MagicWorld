@@ -173,6 +173,196 @@ window.makeScenes = (G) => {
       about(197, 872, () => { ctx.scale(1 + this.q * .12, 1 - this.q * .12); ctx.rotate(this.r); }); D('moon', { sh: 0 });
     } },
 
+  { // little chess: your pieces, nine squares, and a star that runs away. Some games are one piece against the star, some are real puzzles: true chess rules, with the star as the dark king, won by checkmate
+    name: 'Little chess', peek: [['cBoard'], 160, 160, 160],
+    root: 50, full: 1, own: 1, clean: 1, box: [0, 0, 1, 1],
+    SKY: { blue: [0, 0, 60], black: [24, 23, 28], rose: [24, 146, 148], pale: [246, 140, 214] },
+    // z: a puzzle from puzzles.js. one: a single piece; starts are [piece square, star square] as [column, row], row 2 nearest
+    ONES: [
+      { b: 'blue', one: 'P' },
+      { b: 'black', one: 'B', starts: [[[0, 2], [1, 0]], [[0, 2], [2, 1]], [[2, 2], [1, 0]], [[2, 2], [0, 1]], [[0, 2], [0, 1]], [[2, 2], [2, 1]]] },
+      { b: 'rose', one: 'Q' },
+      { b: 'pale', one: 'K' },
+      { b: 'blue', one: 'N', starts: [[[0, 2], [1, 1]], [[2, 2], [1, 1]], [[0, 2], [2, 0]], [[2, 2], [0, 0]]] },
+      { b: 'black', one: 'R' },
+    ],
+    get GAMES() { return CH.games = CH.games || [...window.CHESS_PUZZLES.map((p, z) => ({ z, key: p.z, n: p.n })), ...this.ONES.map(o => ({ ...o, key: o.one }))]; }, // everything there is to play
+    get now() { if (CH.at < 0) CH.at = this.next(); const g = this.GAMES[CH.at]; if (!g.b) g.b = this.shade(); CH.hue = g.b; return g; },
+    shade() { const L = ['blue', 'rose', 'pale', 'black'].filter(c => c !== CH.hue); return L[M.random() * L.length | 0]; }, // a puzzle turns up on any board, but never the same colour twice running
+    next() { // a shuffled pile: nothing comes round again until everything has been out once. Every fourth game is a single piece against the star. The pile is remembered between visits
+      const mix = L => { for (let i = L.length - 1; i > 0; i--) { const j = M.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; }, G0 = this.GAMES, D = CH.pile = CH.pile || (() => { try { return JSON.parse(localStorage.getItem('tiny-ink-chess')); } catch (_) {} })() || {}, one = g => !!g.one;
+      D.n = +D.n || 0; const solo = D.n % 4 === 3, k = solo ? 'ones' : 'puz', all = G0.filter(g => one(g) === solo).map(g => g.key), first = !Array.isArray(D[k]); let L = first ? [] : D[k].filter(q => all.includes(q));
+      if (!L.length) { L = mix(all.slice()); if (L.length > 1 && L[0] === D.last) L.push(L.shift()); if (first && !solo) { const easy = L.filter(q => G0.find(g => g.key === q).n < 4).slice(0, 5); L = [...easy, ...L.filter(q => !easy.includes(q))]; } } // the very first few are gentle ones
+      const key = L.splice(solo ? M.max(0, L.findIndex(q => G0.find(g => g.key === q).b !== CH.hue)) : 0, 1)[0]; D[k] = L; D.n++; if (!solo) D.last = key; try { localStorage.setItem('tiny-ink-chess', JSON.stringify(D)); } catch (_) {} const at = G0.findIndex(g => g.key === key); if (!solo) G0[at].b = null; return at;
+    },
+    CUT: { n: ['Knight', .59, 10], r: ['Rook', .49, 24], q: ['Queen', .47, 22], k: ['King', .53, 22], p: ['Pawn', .5, 30], b: ['Bishop', .5, 26] }, // drawing, where its feet are
+    get bg() { const c = 'rgb(' + this.SKY[this.now.b] + ')'; return [c, c]; },
+    // ---- one piece against the star
+    flee(b) { const s = b.indexOf('s'), r = []; for (let t = 0; t < 9; t++) if (t !== s && b[t] === '.' && M.abs(t % 3 - s % 3) < 2 && M.abs((t / 3 | 0) - (s / 3 | 0)) < 2) r.push(CR.go(b, s, t)); return r; },
+    solve(P) { // how many turns until the star can always be caught, for every position; 99 = a perfect star could dodge for ever
+      const T = {}, all = [], get = b => T[b] || 99; for (const c of P === 'P' ? 'PQ' : P) for (let i = c === 'P' ? 3 : 0; i < 9; i++) for (let s = 0; s < 9; s++) if (i !== s) { const a = Array(9).fill('.'); a[i] = c; a[s] = 's'; all.push(a.join('')); }
+      for (let d = 1; d < 14; d++) { const add = []; for (const b of all) { if (T[b]) continue; const L = CR.all(b, true), sure = c => this.flee(c).every(f => get(f) < d); if (L.length ? L.some(([i, t]) => b[t] === 's' || sure(CR.go(b, i, t))) : sure(b)) add.push(b); } add.forEach(b => { T[b] = d; }); } return get;
+    },
+    think() { // the star runs as cleverly as it can, but it gets tired and slips up: soon against a piece it could dodge for ever, later in any long game
+      const L = this.flee(this.b), v = L.map(this.val), hi = M.max(...v), lo = M.min(...v), slip = lo < hi && M.random() < (hi === 99 && lo < 99 ? [0, .3, .55, .8, 1][M.min(4, this.turn - 1)] : this.turn > 6 ? .4 : 0), w = slip ? lo : hi, O = L.filter((f, i) => v[i] === w); return [this.b.indexOf('s'), O[M.random() * O.length | 0].indexOf('s')];
+    },
+    answer() { // what the dark side does now: [from, to], or null if nothing can move
+      if (!this.g.r) return this.think();
+      const k = this.book[this.b]; if (k) return [+k[0], +k[1]]; const L = CR.legal(this.b, false); return L[M.random() * L.length | 0];
+    },
+    // ---- setting the table
+    deal(again) {
+      const G0 = this.now, z = G0.z != null ? window.CHESS_PUZZLES[G0.z] : null; this.T = G0; this.g = z || {};
+      if (!again) {
+        if (z) { this.first = z.z; if (!z.book) { z.book = {}; for (let i = 0; i < z.r.length; i += 11) z.book[z.r.slice(i, i + 9)] = z.r.slice(i + 9, i + 11); z.clue = {}; for (let i = 0; i < z.h.length; i += 11) z.clue[z.h.slice(i, i + 9)] = [+z.h[i + 9], +z.h[i + 10]]; } }
+        else { this.val = this.solve(G0.one); const sq = c => c[0] + c[1] * 3, mk = (p, s) => { const a = Array(9).fill('.'); a[p] = G0.one; a[s] = 's'; return a.join(''); }; let L = G0.starts && G0.starts.map(([p, s]) => mk(sq(p), sq(s))), b = 0;
+          if (!L) { L = []; for (let p = 6; p < 9; p++) for (let s = 0; s < 9; s++) { const m = mk(p, s); if (p === s || !CR.all(m, true).length) continue; const d = this.val(m); if (d < 99 && d >= b) { if (d > b) L = []; b = d; L.push(m); } } } // the most interesting openings that can always be won
+          this.first = L[M.random() * L.length | 0]; }
+      }
+      this.book = z && z.book; this.b = this.first; this.men = [...this.b].map((c, i) => c === '.' ? null : { c, i, x: i % 3, y: i / 3 | 0, z: 0, fl: 1, spun: 1, n: M.random() * 6 }).filter(Boolean).sort((a, b) => a.i - b.i); this.men.forEach((m, i) => { m.at = i * .09; });
+      this.tries = again ? this.tries + 1 : 0; this.idle = 0; this.rock = 0; this.show = null;
+      this.size = z ? .78 : 1; this.turn = 0; this.stuck = 0; this.mode = 'in'; this.q = 0; this.hint = 0; this.act = null; this.alarm = 0; this.fear = 0; this.sel = this.mine().length === 1 ? this.mine()[0] : null; this.tw = this.tw || Array.from({ length: 16 }, () => ({ a: M.random() * 1.6 }));
+    },
+    can(i) { return this.g.r ? CR.legal(this.b, true, i).map(m => m[1]) : CR.from(this.b, i); }, // where this piece may go; in the puzzles never leaving your own king in danger
+    king() { return this.men.find(m => m.c === 'K' && !m.gone); },
+    mine() { return this.men.filter(m => !m.gone && m.c < 'a'); }, on(i) { return this.men.find(m => !m.gone && m.i === i); },
+    // ---- space
+    P(x, y, z) { const A = this.A, c = M.cos(A.yaw), n = M.sin(A.yaw), X = x * c - y * n, Q = x * n + y * c, k = A.dist / (A.dist + Q * M.cos(A.el) - z * M.sin(A.el)); return [this.cx + X * k * this.u, this.cy - (Q * M.sin(A.el) + z * M.cos(A.el)) * k * this.u, k * this.u]; },
+    at(c, z = 0) { return this.P(c[0] - 1, 1 - c[1], z); }, sq(i, z) { return this.at([i % 3, i / 3 | 0], z); },
+    quad(i, g = 0) { const x = i % 3 - 1, y = 1 - (i / 3 | 0), h = .5 - g; ctx.beginPath(); [[-h, h], [h, h], [h, -h], [-h, -h]].forEach(([u, v]) => ctx.lineTo(...this.P(x + u, y + v, 0).slice(0, 2))); ctx.closePath(); },
+    cell(X, Y) { // which square is under the finger
+      for (let i = 0; i < 9; i++) { const q = [[-.5, .5], [.5, .5], [.5, -.5], [-.5, -.5]].map(([u, v]) => this.P(i % 3 - 1 + u, 1 - (i / 3 | 0) + v, 0)); if (q.every((a, j) => { const b = q[(j + 1) % 4]; return (b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0]) >= 0; })) return i; }
+      return null;
+    },
+    tall(m) { return m.c === 's' ? .3 : { p: 330, n: 400, r: 445, b: 450, q: 495, k: 500 }[m.c.toLowerCase()] * .0032 * this.size * .8; }, // how far up it can be touched, in squares
+    pick(p, targets) { // the nearest thing the player could mean: a square to go to, or another piece of theirs to choose. A piece can be touched anywhere on its body
+      let best = null, bd = .52; const own = this.mine(), seg = (i, h) => { const a = this.sq(i), y = M.max(a[1] - h * a[2], M.min(a[1], p.Y)); return M.hypot(p.X - a[0], p.Y - y) / a[2]; };
+      for (const i of targets) { const m = this.on(i), d = m ? seg(i, this.tall(m)) + .02 : seg(i, 0); if (d < bd) { bd = d; best = { go: i }; } }
+      if (own.length > 1) for (const m of own) { const d = seg(m.i, this.tall(m)); if (d < bd) { bd = d; best = { take: m }; } }
+      return best;
+    },
+    // ---- when someone is stuck: the right piece gives a tiny wiggle. If the game can no longer be won, the whole board rocks instead, asking to be turned over
+    best() { // the move to play next as [from, to], or null when it can no longer be won
+      const c = this.g.clue && this.g.clue[this.b]; if (this.g.clue) return c && c[0] < 9 ? c : null;
+      const L = CR.all(this.b, true), v = L.map(([i, t]) => this.b[t] === 's' ? 0 : M.max(...this.flee(CR.go(this.b, i, t)).map(this.val))), lo = M.min(...v); let O = L.filter((m, i) => v[i] === lo);
+      if (lo === 99) { const n = L.map(([i, t]) => this.flee(CR.go(this.b, i, t)).filter(f => this.val(f) < 99).length), hi = M.max(...n); O = L.filter((m, i) => n[i] === hi); } return O[M.random() * O.length | 0];
+    },
+    shake() { this.rock = 1; S.wood(40, .22); S.wood(43, .16, 0, .2); S.puff(.08, 500, .5); },
+    nudge() {
+      const k = this.best(), P = i => (i % 3 - 1) * .5; if (!k) return this.shake(); const [i, t] = k; this.on(i).wig = 1; S.tick(.16, 1700, P(i));
+      if (this.g.clue) { S.tick(.13, 2100, P(i), .13); S.bell(76, .05, P(i), 1.6, .08); } else { this.show = { t, a: 1 }; S.glass(88, .06, P(t)); } // only one piece: a good square sparkles as well
+    },
+    help() { // last resort: the right move plays itself
+      if (this.mode !== 'play') return; const k = this.best(); this.idle = 0; if (!k) return this.shake();
+      this.auto = k; this.sel = this.on(k[0]); this.sel.vz = 2; this.show = { t: k[1], a: 1 }; this.hint = 0; this.mode = 'auto'; this.q = 0; S.puff(.12, 2200, .5); [0, 5, 9].forEach((n, i) => S.bell(74 + n, .08, (k[i ? 1 : 0] % 3 - 1) * .5, 2, i * .1));
+    },
+    // ---- fingers: a tap plays, a quick swipe up turns the board over and starts this game again, a quick swipe down plays the right move
+    down(p) { this.tap = { X: p.X, Y: p.Y, id: p.id, t: performance.now() }; this.idle = M.min(this.idle || 0, this.wait() - 4); if (!this.A || !this.men) return false; return this.cell(p.X, p.Y) != null || this.pick(p, []) || this.men.some(m => !m.gone && M.abs(p.X - this.sq(m.i)[0]) < this.u * .3 && p.Y < this.sq(m.i)[1] && p.Y > this.sq(m.i)[1] - this.u * 1.2) ? undefined : false; },
+    move(p) { const a = this.tap; if (!a || !p.down || p.id !== a.id) return; const dx = p.X - a.X, dy = p.Y - a.Y; if (M.hypot(dx, dy) > 26) a.far = 1; if (M.abs(dy) > 64 && M.abs(dx) < M.abs(dy) * .75 && performance.now() - a.t < 480) { this.tap = null; dy < 0 ? this.again() : this.help(); } },
+    up(p) { const a = this.tap; this.tap = null; if (a && a.id === p.id && !a.far) this.press({ X: a.X, Y: a.Y, sx: a.X / G.size().W }); },
+    wait() { return this.tries > 2 ? 10 : 20; }, // seconds of thinking before a nudge; sooner after a few tries
+    again() { if (!this.men || ['in', 'out', 'win', 'mate'].includes(this.mode)) return; this.redo = 1; this.mode = 'out'; this.q = 0; this.sel = null; S.puff(.3, 1500, .45); S.tick(.3, 900); [12, 7, 4, 0].forEach((n, i) => S.bell(62 + n, .07, i / 2 - .75, 1.6, i * .05)); },
+    press(p) {
+      if (!this.A || this.mode !== 'play') return; const to = this.sel ? this.can(this.sel.i) : [], h = this.pick(p, to), nope = () => { const s = this.sel; this.hint = 1; S.tick(.3, 620, pan(p)); if (s) { s.vsh = 9; const c = this.cell(p.X, p.Y), K = this.king(); if (this.g.r && K && c != null && CR.from(this.b, s.i).includes(c)) { this.fear = 1; K.vsh = 8; S.bell(57, .1); S.bell(58, .08); } to.forEach((q, i) => S.tick(.09, 2600 + i * 260, (q % 3 - 1) * .5, .07 + i * .045)); } else this.mine().forEach((m, i) => { m.vz = 2.2; S.tick(.1, 2200 + i * 300, (m.x - 1) * .5, i * .05); }); };
+      if (h && h.take) { if (this.sel === h.take) { this.sel = null; S.tick(.18, 1200, pan(p)); } else { this.sel = h.take; h.take.vz = 1.6; S.tick(.3, 1900, pan(p)); S.bell(74 + h.take.i, .06, pan(p), 1.4); if (!this.can(h.take.i).length) h.take.vsh = 7; } return; }
+      if (h) { this.turn++; this.idle = 0; this.hint = 0; this.stuck = 0; this.go(this.sel, h.go); S.puff(.07, 1500, .2, pan(p)); } else nope(); // not a square it may use: a shake, and the ones it may use glimmer
+    },
+    go(m, t) { const x = t % 3; this.act = { m, t, hit: this.on(t), fx: m.x, fy: m.y }; if (x !== m.x) m.fl = x > m.x ? -1 : 1; this.b = CR.go(this.b, m.i, t); m.i = t; this.mode = 'move'; this.q = m.c < 'a' ? 0 : -.22; this.sung = 0; if (this.g.r) this.alarm = 0; },
+    land() {
+      const { m, hit } = this.act, w = m.c < 'a', P = (m.x - 1) * .5, h = this.at([m.x, m.y], .38); m.vsq = -5;
+      if (hit) { hit.gone = .001; if (hit.c !== 's') { const col = hit.c < 'a' ? ['#fff', '#ffe9f6', '#d8f4ff'] : ['#2a2436', '#8f86a8', '#fff']; for (let i = 0; i < 14; i++) G.pop(h[0], h[1], 3 + M.random() * 6, col[i % 3], i % 2 ? 'star' : 'px'); S.crush([50, 57], 5, .1); S.wood(43, .5, P); } }
+      if (m.c === 's') { S.glass(81 + m.x * 2 + (2 - m.y) * 5, hit ? .3 : .08, P); } else S.clack(hit ? 1 : .85, P);
+      if (hit && hit.c === 's') { // caught!
+        this.mode = 'win'; this.sel = null; this.burst(h, P);
+      } else if (this.b[m.i] !== m.c) { this.mode = 'crown'; this.crowned = 0; } // all the way across: crowned
+      else return this.after(w);
+      this.q = 0;
+    },
+    burst(h, P) {
+      STATS.add('star');
+      for (let i = 0; i < 26; i++) G.pop(h[0], h[1], 4 + M.random() * 8, ['#fff', '#8fdcff', '#4fc3ff', '#d8f4ff'][i % 4], 'star'); for (let i = 0; i < 3; i++) G.pop(h[0], h[1], 8 + i * 22, '#bfeaff');
+      [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => S.bell((this.T.b === 'black' ? 57 : 62) + n, .17, i / 3 - 1, 3.4, .05 + i * .075)); S.glass(93, .2, P);
+    },
+    after(w) { // whose turn is it now
+      if (this.g.r) { // real chess: checkmate, stalemate, check
+        const st = CR.state(this.b, !w); this.q = 0; this.act = null; this.sel = null; const chk = CR.check(this.b, !w);
+        if (st === 1) { this.mode = 'mate'; this.alarm = 1; [0, 4, 7].forEach((n, i) => S.bell(69 + n, .13, 0, 2, i * .1)); S.tick(.3, 4200); return; }
+        if (st === 'draw') { this.mode = 'draw'; [0, 5, 0].forEach((n, i) => S.bell(57 + n, .12, (i - 1) * .5, 2.4, i * .22)); this.men.forEach(m => { m.vsh = 6; }); return; } // nobody is in check, but nobody can move: a draw, so it starts again
+        if (st === -1) { this.mode = 'lose'; [12, 10, 7, 3, 0].forEach((n, i) => S.bell(57 + n, .13, .8 - i * .4, 3, .1 + i * .13)); return; }
+        this.alarm = chk ? 1 : 0; if (chk) { S.glass(w ? 88 : 70, .16, 0); S.bell(w ? 81 : 58, .1, 0, 1.6, .07); if (!w && this.king()) this.king().vsh = 8; }
+        if (w) { const a = this.answer(); return this.go(this.on(a[0]), a[1]); } this.mode = 'play'; return;
+      }
+      const mine = this.mine(); this.q = 0; this.act = null; if (this.sel && this.sel.gone) this.sel = null; if (mine.length === 1) this.sel = mine[0];
+      if (!mine.length) { this.mode = 'lose'; this.sel = null; [12, 10, 7, 3, 0].forEach((n, i) => S.bell(57 + n, .13, .8 - i * .4, 3, .1 + i * .13)); return; } // everything taken: the star dances, and the same game comes back
+      if (w || !CR.all(this.b, true).length) {
+        if (!w) { mine.forEach(m => { m.vsh = 7; }); S.tick(.25, 700); if (++this.stuck > 3) return this.again(); } // nowhere to step: the other side goes again
+        const a = this.answer(); if (a) return this.go(this.on(a[0]), a[1]); if (!CR.all(this.b, true).length) return this.again(); this.men.filter(m => !m.gone && m.c >= 'a').forEach(m => { m.vsh = 5; });
+      }
+      this.mode = 'play'; if (mine.length > 1 && w === false) this.sel = null;
+    },
+    star(x, y, r, al, spin) { ctx.save(); ctx.translate(x, y); ctx.globalAlpha = al; ctx.rotate(spin); ctx.drawImage(img('cStar'), -r, -r, r * 2, r * 2); ctx.restore(); },
+    glim(x, y, r, a) { ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const q = i * M.PI / 4, z = i % 2 ? r * .16 : r; ctx.lineTo(x + M.sin(q) * z, y - M.cos(q) * z); } ctx.closePath(); ctx.fill(); },
+    drawMan(m, t, dt) {
+      const [n, ax, ay] = this.CUT[m.c.toLowerCase()], w0 = m.c < 'a', name = (w0 ? 'c' : 'd') + n, c = CUTS[name], g = this.at([m.x, m.y]), up = m.gone ? 0 : m.z + (1 - m.in) * 1.6 + (m.pz || 0), f = this.at([m.x, m.y], up), k = f[2] * .0032 * this.size, w = c.w * k, h = c.h * k, die = m.gone ? M.max(0, 1 - m.gone / .3) : 1, q = m.sq || 0;
+      ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(1, .5); const r = g[2] * (.42 + up * .1) * this.size, s = ctx.createRadialGradient(0, 0, 0, 0, 0, r); s.addColorStop(0, 'rgba(10,0,40,.6)'); s.addColorStop(.6, 'rgba(10,0,40,.34)'); s.addColorStop(1, 'rgba(10,0,40,0)'); ctx.globalAlpha = die * m.in * (1 - M.min(.6, up * .5)); ctx.fillStyle = s; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
+      ctx.save(); ctx.globalAlpha = M.min(1, m.in * 2) * die; ctx.translate(f[0] + (m.sh || 0) * this.u * .16, f[1]); ctx.rotate((m.tilt || 0) + (m.wig ? M.sin((1 - m.wig) * 26) * .11 * M.sin(m.wig * M.PI) : 0) + (1 - die) * .5); ctx.scale((1 - q * .5) * (m.c.toLowerCase() === 'n' ? m.fl : 1) * (M.abs(m.spun) < .06 ? .06 : m.spun) * (.6 + .4 * die), (1 + q) * (.35 + .65 * die)); ctx.drawImage(img(name), -w * ax, -h + ay * k, w, h); ctx.restore();
+    },
+    drawStar(m, t, ghost) {
+      if (m.gone) return; const sIn = m.in, shiver = this.mode === 'mate' ? M.sin(this.q * 70) * .05 * M.min(1, this.q * 2) : 0, dance = this.mode === 'lose' ? M.abs(M.sin(this.q * 5)) * .5 : 0, hz = .38 + (m.z || 0) + dance + (G.still ? 0 : M.sin(t * 2.1) * .05), h = this.at([m.x + shiver, m.y], hz), o = this.at([m.x, m.y]), R0 = h[2] * .56 * (.55 + .45 * this.size) * (1 + M.sin(t * 3.3) * .06) * (1 - (1 - sIn) ** 3), sp0 = this.mode === 'lose' ? this.q * 5 : M.sin(t * .7) * .12;
+      if (ghost) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; this.star(h[0], h[1], R0 * .9, sIn * .3, sp0); ctx.restore(); return; } // still shines through whatever stands in front
+      ctx.save(); ctx.translate(o[0], o[1]); ctx.scale(1, .62); const r = o[2] * .5, s = ctx.createRadialGradient(0, 0, 0, 0, 0, r); s.addColorStop(0, 'rgba(120,215,255,.95)'); s.addColorStop(.45, 'rgba(60,180,255,.5)'); s.addColorStop(1, 'rgba(60,180,255,0)'); ctx.globalAlpha = sIn * (.8 + .2 * M.sin(t * 3.3)); ctx.fillStyle = s; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore(); // its light on the square below
+      ctx.save(); const l = ctx.createRadialGradient(h[0], h[1], 0, h[0], h[1], R0 * 1.25 + .1); l.addColorStop(0, 'rgba(40,150,255,.4)'); l.addColorStop(1, 'rgba(40,150,255,0)'); ctx.globalAlpha = sIn; ctx.fillStyle = l; ctx.beginPath(); ctx.arc(h[0], h[1], R0 * 1.25 + .1, 0, TAU); ctx.fill(); ctx.restore();
+      this.star(h[0], h[1], R0, sIn, sp0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; this.star(h[0], h[1], R0 * .8, sIn * (.35 + .25 * M.sin(t * 5)), -t * .25); ctx.restore();
+    },
+    draw(t, dt) {
+      const { W, H } = G.size(), T0 = this.SKY[this.now.b]; this.col = this.col || T0.slice(); this.col = this.col.map((v, i) => v + (T0[i] - v) * M.min(1, dt * 4.5));
+      ctx.fillStyle = 'rgb(' + this.col.map(M.round) + ')'; ctx.fillRect(-9, -9, W + 18, H + 18);
+      const A = this.A = G.chess(); if (!A) return; if (!this.men) this.deal(); const io = v => v * v * (3 - 2 * v);
+      const Z = M.max(W, H) * 1.12, dx = M.sin(t * .05) * Z * .025, dy = M.cos(t * .04) * Z * .025; ctx.globalAlpha = .9; ctx.drawImage(A.sky, (W - Z) / 2 + dx, (H - Z) / 2 + dy, Z, Z); ctx.globalAlpha = 1;
+      this.u = M.min(W * .93 / A.box[2], (H - 150) / (A.box[3] + 1.1), 200); this.cx = W / 2 - (A.box[0] + A.box[2] / 2) * this.u; this.cy = (H - 92) / 2 + this.u * .42 + (G.still ? 0 : M.sin(t * .8) * 6);
+      const u = this.u; this.q += dt; let flip = 1;
+      // ---- what is happening
+      const st = CH.fresh ? .1 : .5;
+      if (this.mode === 'in') { const v = M.min(1, this.q / .55), end = st + .45 + this.men.length * .09; flip = CH.fresh ? 1 : M.sin(v * M.PI / 2); for (const m of this.men) { m.in = M.max(0, M.min(1, (this.q - st - m.at) / .4)); if (m.in >= 1 && !m.set) { m.set = 1; if (m.c !== 's') { m.vsq = -4; S.clack(.45, (m.x - 1) * .5); } else S.glass(86, .1, (m.x - 1) * .5); } } if (this.q > end) { this.mode = 'play'; CH.fresh = 0; } }
+      if (this.mode === 'auto' && this.q > .5) { this.turn++; this.stuck = 0; this.go(this.sel, this.auto[1]); }
+      if (this.mode === 'move') {
+        const a = this.act, m = a.m, N = m.c.toLowerCase() === 'n', s = m.c === 's', v = M.max(0, M.min(1, this.q / (s ? .5 : N ? .42 : .3))), e = io(v), tx = a.t % 3, ty = a.t / 3 | 0;
+        m.x = a.fx + (tx - a.fx) * e; m.y = a.fy + (ty - a.fy) * e; m.z = M.sin(v * M.PI) * (s ? .28 : N ? .75 : .22); m.tilt = s ? 0 : (tx - a.fx) * .05 * M.sin(v * M.PI);
+        if (v > 0 && !this.sung) { this.sung = 1; if (s) { const P = (tx - 1) * .5; S.glass(81 + tx * 2 + (2 - ty) * 5, .13, P); S.bell(74 + tx * 2 + (2 - ty) * 5, .1, P, 2); S.tick(.1, 5200, P); } }
+        if (v >= 1) { m.x = tx; m.y = ty; m.z = 0; m.tilt = 0; this.land(); }
+      }
+      if (this.mode === 'crown') {
+        const m = this.act.m; m.z = M.sin(M.min(1, this.q / .8) * M.PI) * .5; m.spun = this.q < .8 ? M.cos(io(this.q / .8) * M.PI * 4) : 1;
+        if (this.q > .4 && !this.crowned) { this.crowned = 1; m.c = this.b[m.i]; const h = this.at([m.x, m.y], 1), P = (m.x - 1) * .5, good = m.c < 'a'; for (let i = 0; i < 18; i++) G.pop(h[0], h[1], 4 + M.random() * 6, ['#ffd84a', '#e23a4e', '#8a35d8', '#2c9c4b', '#2f55de', '#fff'][i % 6], 'star'); G.pop(h[0], h[1], 10, '#ffe89a'); (good ? [0, 4, 7, 12, 16] : [0, 3, 6, 9]).forEach((n, i) => S.bell((good ? 67 : 55) + n, .15, P, 2.8, i * .06)); }
+        if (this.q > .8 && !this.set) { this.set = 1; m.vsq = -4; S.clack(.8, (m.x - 1) * .5); }
+        if (this.q > 1.1) { this.set = 0; m.z = 0; m.spun = 1; this.after(m.c < 'a'); }
+      }
+      if (this.mode === 'mate' && this.q > .95) { // nowhere left to run: the star gives up and bursts
+        const s = this.men.find(m => m.c === 's'), h = this.at([s.x, s.y], .38); s.gone = .001; this.mode = 'win'; this.q = 0; this.alarm = 0; this.burst(h, (s.x - 1) * .5);
+      }
+      if (this.mode === 'draw' && this.q > 1.7) { this.redo = 1; this.mode = 'out'; this.q = 0; S.puff(.2, 700, .7); }
+      if (this.mode === 'win') { this.mine().forEach((m, i) => { const q = M.max(0, this.q - i * .12); m.z = q < 1.6 && !G.still ? M.abs(M.sin(q * 7.5)) * .34 * M.exp(-q * 1.3) : 0; m.tilt = M.sin(q * 11) * .1 * M.exp(-q * 1.4); }); if (this.q > 2.1) { this.redo = 0; this.mode = 'out'; this.q = 0; S.puff(.2, 800, .7); } }
+      if (this.mode === 'lose' && this.q > 2.1) { this.redo = 1; this.mode = 'out'; this.q = 0; S.puff(.2, 700, .7); }
+      if (this.mode === 'out') { const v = M.min(1, this.q / (this.redo ? .34 : .5)); flip = M.cos(v * M.PI / 2); this.men.forEach(m => { m.in = M.max(0, 1 - v * 1.6); }); if (v >= 1) { if (!this.redo) CH.at = this.next(); this.deal(this.redo); S.wood(46, .3); [0, 7, 12].forEach((n, i) => S.bell(62 + n, .09, i / 2 - .5, 2.4, .1 + i * .08)); this.men.forEach(m => { m.in = 0; }); flip = 0; } } // the board turns over, and there is a game on its other side
+      if (this.mode === 'play') { this.idle += dt; if (this.idle > this.wait()) { this.idle = this.wait() - 12; if (this.wait() < 12) this.idle = -2; this.nudge(); } }
+      if (this.rock > 0) this.rock = M.max(0, this.rock - dt * .8); if (this.show && (this.show.a -= dt * .6) <= 0) this.show = null;
+      for (const m of this.men) { if (m.wig > 0) m.wig = M.max(0, m.wig - dt * 1.1); if (m.gone) m.gone += dt; sp(m, 'sq', 0, 420, 13, dt); sp(m, 'sh', 0, 500, 9, dt); sp(m, 'pz', this.sel === m && this.mine().length > 1 && (this.mode === 'play' || this.mode === 'auto') ? .13 : 0, 300, 14, dt); if (m.vz) { m.vpz = (m.vpz || 0) + m.vz; m.vz = 0; } }
+      // ---- board
+      const by = this.cy, hop = (1 - flip) * -u * (this.redo ? .9 : .35); ctx.save(); ctx.translate(0, by + hop); ctx.scale(1, M.max(.02, flip)); if (this.rock) { ctx.translate(W / 2, -M.abs(M.sin((1 - this.rock) * 13)) * u * .06 * M.sin(this.rock * M.PI)); ctx.rotate(M.sin((1 - this.rock) * 13) * .035 * M.sin(this.rock * M.PI)); ctx.translate(-W / 2, 0); } ctx.translate(0, -by);
+      const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, u * 2); sg.addColorStop(0, 'rgba(0,0,20,.32)'); sg.addColorStop(1, 'rgba(0,0,20,0)'); ctx.save(); ctx.translate(W / 2, by + u * 1.55); ctx.scale(1, .42); ctx.fillStyle = sg; ctx.fillRect(-u * 2, -u * 2, u * 4, u * 4); ctx.restore();
+      ctx.drawImage(A.boards[this.T.b], this.cx + A.box[0] * u, by + A.box[1] * u, A.box[2] * u, A.box[3] * u);
+      for (const w of this.tw) { w.a += dt * .8; if (w.a > 1.6) { w.a = 0; w.x = R(-1.42, 1.42); w.y = R(-1.42, 1.42); w.r = R(.05, .13); } if (w.a < 1 && w.x != null) { const [x, y, k] = this.P(w.x, w.y, 0); this.glim(x, y, w.r * k * M.sin(w.a * M.PI), .95); } } // glitter catching the light
+      ctx.globalAlpha = 1; this.hint = M.max(0, this.hint - dt * .75); const many = this.mine().length > 1, a = (this.mode === 'play' || this.mode === 'auto') && this.sel ? M.max(M.sin(M.min(1, this.hint) * M.PI) * .9, many ? .72 + .12 * M.sin(t * 4) : 0) : 0;
+      if (a > .01) { ctx.lineJoin = 'round'; if (many) { this.quad(this.sel.i, .05); ctx.globalAlpha = .55; ctx.fillStyle = '#ffe45c'; ctx.fill(); } for (const i of this.can(this.sel.i)) { this.quad(i, .07); ctx.globalAlpha = a * .5; ctx.fillStyle = this.b[i] === '.' ? '#7fd8ff' : '#ff5fa8'; ctx.fill(); ctx.globalAlpha = a; ctx.lineWidth = u * .045; ctx.strokeStyle = '#fff'; ctx.stroke(); } ctx.globalAlpha = 1; } // chosen piece in yellow, where it may go in blue, what it may take in pink
+      this.fear = M.max(0, (this.fear || 0) - dt * .9); if (this.g.r && (this.alarm || this.fear)) { // a king in check: its square burns red
+        const w = this.fear || this.mode === 'play' || this.mode === 'auto' || this.mode === 'lose', m = w && this.mode !== 'mate' ? this.king() : this.men.find(q => q.c === 's'); if (m && !m.gone) { this.quad(m.i, .04); const a = this.fear ? M.sin(this.fear * M.PI) : .7 + .3 * M.sin(t * 9); ctx.globalAlpha = a * .75; ctx.fillStyle = '#ff2f55'; ctx.fill(); ctx.globalAlpha = 1; }
+      }
+      if (this.show) { const [x, y, k] = this.sq(this.show.t), a = M.sin(this.show.a * M.PI); this.quad(this.show.t, .07); ctx.globalAlpha = a * .3; ctx.fillStyle = '#fff6c8'; ctx.fill(); this.glim(x, y, k * .3 * a, a); ctx.globalAlpha = 1; }
+      // ---- who stands on it; nearer things in front
+      const L = this.men.filter(m => !m.gone || m.gone < .3).sort((p, q) => this.at([p.x, p.y])[1] - this.at([q.x, q.y])[1]); if (this.mode !== 'in' || this.q > 0) for (const m of L) m.c === 's' ? this.drawStar(m, t) : this.drawMan(m, t, dt);
+      const s = L.find(m => m.c === 's'); if (s && L.indexOf(s) < L.length - 1) this.drawStar(s, t, 1);
+      ctx.restore(); ctx.globalAlpha = 1;
+    } },
   { // two friends who sing when they hop
     name: 'Two friends', peek: [['doll1'], 541, 1116, 47],
     bg: ['#a9d0ff', '#6fa2ea'], root: 53, box: [610, 1322, 330, 600], a: { y: 0, r: 0, s: 0 }, b: { y: 0, r: 0, s: 0 },
@@ -484,6 +674,7 @@ window.makeScenes = (G) => {
       const m = M.max(.7, M.min(1.5, k / .36)); this.bits = this.bits.filter(b => { b.a -= dt * b.f; if (b.a <= 0) return false; b.vy += 520 * dt; b.vx *= 1 - dt; b.x += b.vx * dt; b.y += b.vy * dt; b.w += b.vw * dt; if (b.y > H - 3 && b.vy > 0) { b.y = H - 3; b.vy *= -.45; if (!b.hit) S.tick(.07, 3800 + b.r * 160, pan1(b.x)); b.hit = 1; }
         const r = b.r * m * M.min(1, b.a * 1.8); ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.w); ctx.beginPath(); if (b.k === 2) { ctx.moveTo(-r, -r * .5); ctx.lineTo(-r * .1, r * .15); ctx.lineTo(r * .1, -r * .35); ctx.lineTo(r, r * .5); ctx.lineWidth = r * .3; ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = '#95ffa9'; ctx.stroke(); } else { const n = b.k ? 5 : 4; for (let i = 0; i < n * 2; i++) { const a = i * M.PI / n, q = i % 2 ? r * .33 : r; ctx.lineTo(M.sin(a) * q, -M.cos(a) * q); } ctx.closePath(); ctx.lineJoin = 'round'; ctx.lineWidth = 3 * m; ctx.strokeStyle = '#00c224'; ctx.stroke(); ctx.fillStyle = '#95ffa9'; ctx.fill(); } ctx.restore(); return true; });
     } },
+  window.makeTimes(G), // the maths keypad
   { // crystal tassel: a wind chime
     off: 1, bg: ['#ff94a6', '#e0476e'], root: 56, box: [150, 1405, 330, 340], a: 0, va: 0, e: 0,
     down(p) { if (near(p, 125, 1410) > 180) return false; this.id = p.id; this.pa = M.atan2(p.y - 1290, p.x - 190); this.va += (p.x > 120 ? 1 : -1) * 2.2; this.chime(1.4, p); },
@@ -808,198 +999,7 @@ window.makeScenes = (G) => {
 
   window.makeMusic(G), // the little band, and the loop pedal's home
   window.makeVoyager(G), // the drawings from the Golden Record's cover
-  window.makeTimes(G), // the maths keypad
   window.makeMicro(G), // the microscope and its box of slides
-  { // little chess: your pieces, nine squares, and a star that runs away. Some games are one piece against the star, some are real puzzles: true chess rules, with the star as the dark king, won by checkmate
-    name: 'Little chess', peek: [['cBoard'], 160, 160, 160],
-    root: 50, full: 1, own: 1, clean: 1, box: [0, 0, 1, 1],
-    SKY: { blue: [0, 0, 60], black: [24, 23, 28], rose: [24, 146, 148], pale: [246, 140, 214] },
-    // z: a puzzle from puzzles.js. one: a single piece; starts are [piece square, star square] as [column, row], row 2 nearest
-    ONES: [
-      { b: 'blue', one: 'P' },
-      { b: 'black', one: 'B', starts: [[[0, 2], [1, 0]], [[0, 2], [2, 1]], [[2, 2], [1, 0]], [[2, 2], [0, 1]], [[0, 2], [0, 1]], [[2, 2], [2, 1]]] },
-      { b: 'rose', one: 'Q' },
-      { b: 'pale', one: 'K' },
-      { b: 'blue', one: 'N', starts: [[[0, 2], [1, 1]], [[2, 2], [1, 1]], [[0, 2], [2, 0]], [[2, 2], [0, 0]]] },
-      { b: 'black', one: 'R' },
-    ],
-    get GAMES() { return CH.games = CH.games || [...window.CHESS_PUZZLES.map((p, z) => ({ z, key: p.z, n: p.n })), ...this.ONES.map(o => ({ ...o, key: o.one }))]; }, // everything there is to play
-    get now() { if (CH.at < 0) CH.at = this.next(); const g = this.GAMES[CH.at]; if (!g.b) g.b = this.shade(); CH.hue = g.b; return g; },
-    shade() { const L = ['blue', 'rose', 'pale', 'black'].filter(c => c !== CH.hue); return L[M.random() * L.length | 0]; }, // a puzzle turns up on any board, but never the same colour twice running
-    next() { // a shuffled pile: nothing comes round again until everything has been out once. Every fourth game is a single piece against the star. The pile is remembered between visits
-      const mix = L => { for (let i = L.length - 1; i > 0; i--) { const j = M.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; }, G0 = this.GAMES, D = CH.pile = CH.pile || (() => { try { return JSON.parse(localStorage.getItem('tiny-ink-chess')); } catch (_) {} })() || {}, one = g => !!g.one;
-      D.n = +D.n || 0; const solo = D.n % 4 === 3, k = solo ? 'ones' : 'puz', all = G0.filter(g => one(g) === solo).map(g => g.key), first = !Array.isArray(D[k]); let L = first ? [] : D[k].filter(q => all.includes(q));
-      if (!L.length) { L = mix(all.slice()); if (L.length > 1 && L[0] === D.last) L.push(L.shift()); if (first && !solo) { const easy = L.filter(q => G0.find(g => g.key === q).n < 4).slice(0, 5); L = [...easy, ...L.filter(q => !easy.includes(q))]; } } // the very first few are gentle ones
-      const key = L.splice(solo ? M.max(0, L.findIndex(q => G0.find(g => g.key === q).b !== CH.hue)) : 0, 1)[0]; D[k] = L; D.n++; if (!solo) D.last = key; try { localStorage.setItem('tiny-ink-chess', JSON.stringify(D)); } catch (_) {} const at = G0.findIndex(g => g.key === key); if (!solo) G0[at].b = null; return at;
-    },
-    CUT: { n: ['Knight', .59, 10], r: ['Rook', .49, 24], q: ['Queen', .47, 22], k: ['King', .53, 22], p: ['Pawn', .5, 30], b: ['Bishop', .5, 26] }, // drawing, where its feet are
-    get bg() { const c = 'rgb(' + this.SKY[this.now.b] + ')'; return [c, c]; },
-    // ---- one piece against the star
-    flee(b) { const s = b.indexOf('s'), r = []; for (let t = 0; t < 9; t++) if (t !== s && b[t] === '.' && M.abs(t % 3 - s % 3) < 2 && M.abs((t / 3 | 0) - (s / 3 | 0)) < 2) r.push(CR.go(b, s, t)); return r; },
-    solve(P) { // how many turns until the star can always be caught, for every position; 99 = a perfect star could dodge for ever
-      const T = {}, all = [], get = b => T[b] || 99; for (const c of P === 'P' ? 'PQ' : P) for (let i = c === 'P' ? 3 : 0; i < 9; i++) for (let s = 0; s < 9; s++) if (i !== s) { const a = Array(9).fill('.'); a[i] = c; a[s] = 's'; all.push(a.join('')); }
-      for (let d = 1; d < 14; d++) { const add = []; for (const b of all) { if (T[b]) continue; const L = CR.all(b, true), sure = c => this.flee(c).every(f => get(f) < d); if (L.length ? L.some(([i, t]) => b[t] === 's' || sure(CR.go(b, i, t))) : sure(b)) add.push(b); } add.forEach(b => { T[b] = d; }); } return get;
-    },
-    think() { // the star runs as cleverly as it can, but it gets tired and slips up: soon against a piece it could dodge for ever, later in any long game
-      const L = this.flee(this.b), v = L.map(this.val), hi = M.max(...v), lo = M.min(...v), slip = lo < hi && M.random() < (hi === 99 && lo < 99 ? [0, .3, .55, .8, 1][M.min(4, this.turn - 1)] : this.turn > 6 ? .4 : 0), w = slip ? lo : hi, O = L.filter((f, i) => v[i] === w); return [this.b.indexOf('s'), O[M.random() * O.length | 0].indexOf('s')];
-    },
-    answer() { // what the dark side does now: [from, to], or null if nothing can move
-      if (!this.g.r) return this.think();
-      const k = this.book[this.b]; if (k) return [+k[0], +k[1]]; const L = CR.legal(this.b, false); return L[M.random() * L.length | 0];
-    },
-    // ---- setting the table
-    deal(again) {
-      const G0 = this.now, z = G0.z != null ? window.CHESS_PUZZLES[G0.z] : null; this.T = G0; this.g = z || {};
-      if (!again) {
-        if (z) { this.first = z.z; if (!z.book) { z.book = {}; for (let i = 0; i < z.r.length; i += 11) z.book[z.r.slice(i, i + 9)] = z.r.slice(i + 9, i + 11); z.clue = {}; for (let i = 0; i < z.h.length; i += 11) z.clue[z.h.slice(i, i + 9)] = [+z.h[i + 9], +z.h[i + 10]]; } }
-        else { this.val = this.solve(G0.one); const sq = c => c[0] + c[1] * 3, mk = (p, s) => { const a = Array(9).fill('.'); a[p] = G0.one; a[s] = 's'; return a.join(''); }; let L = G0.starts && G0.starts.map(([p, s]) => mk(sq(p), sq(s))), b = 0;
-          if (!L) { L = []; for (let p = 6; p < 9; p++) for (let s = 0; s < 9; s++) { const m = mk(p, s); if (p === s || !CR.all(m, true).length) continue; const d = this.val(m); if (d < 99 && d >= b) { if (d > b) L = []; b = d; L.push(m); } } } // the most interesting openings that can always be won
-          this.first = L[M.random() * L.length | 0]; }
-      }
-      this.book = z && z.book; this.b = this.first; this.men = [...this.b].map((c, i) => c === '.' ? null : { c, i, x: i % 3, y: i / 3 | 0, z: 0, fl: 1, spun: 1, n: M.random() * 6 }).filter(Boolean).sort((a, b) => a.i - b.i); this.men.forEach((m, i) => { m.at = i * .09; });
-      this.tries = again ? this.tries + 1 : 0; this.idle = 0; this.rock = 0; this.show = null;
-      this.size = z ? .78 : 1; this.turn = 0; this.stuck = 0; this.mode = 'in'; this.q = 0; this.hint = 0; this.act = null; this.alarm = 0; this.fear = 0; this.sel = this.mine().length === 1 ? this.mine()[0] : null; this.tw = this.tw || Array.from({ length: 16 }, () => ({ a: M.random() * 1.6 }));
-    },
-    can(i) { return this.g.r ? CR.legal(this.b, true, i).map(m => m[1]) : CR.from(this.b, i); }, // where this piece may go; in the puzzles never leaving your own king in danger
-    king() { return this.men.find(m => m.c === 'K' && !m.gone); },
-    mine() { return this.men.filter(m => !m.gone && m.c < 'a'); }, on(i) { return this.men.find(m => !m.gone && m.i === i); },
-    // ---- space
-    P(x, y, z) { const A = this.A, c = M.cos(A.yaw), n = M.sin(A.yaw), X = x * c - y * n, Q = x * n + y * c, k = A.dist / (A.dist + Q * M.cos(A.el) - z * M.sin(A.el)); return [this.cx + X * k * this.u, this.cy - (Q * M.sin(A.el) + z * M.cos(A.el)) * k * this.u, k * this.u]; },
-    at(c, z = 0) { return this.P(c[0] - 1, 1 - c[1], z); }, sq(i, z) { return this.at([i % 3, i / 3 | 0], z); },
-    quad(i, g = 0) { const x = i % 3 - 1, y = 1 - (i / 3 | 0), h = .5 - g; ctx.beginPath(); [[-h, h], [h, h], [h, -h], [-h, -h]].forEach(([u, v]) => ctx.lineTo(...this.P(x + u, y + v, 0).slice(0, 2))); ctx.closePath(); },
-    cell(X, Y) { // which square is under the finger
-      for (let i = 0; i < 9; i++) { const q = [[-.5, .5], [.5, .5], [.5, -.5], [-.5, -.5]].map(([u, v]) => this.P(i % 3 - 1 + u, 1 - (i / 3 | 0) + v, 0)); if (q.every((a, j) => { const b = q[(j + 1) % 4]; return (b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0]) >= 0; })) return i; }
-      return null;
-    },
-    tall(m) { return m.c === 's' ? .3 : { p: 330, n: 400, r: 445, b: 450, q: 495, k: 500 }[m.c.toLowerCase()] * .0032 * this.size * .8; }, // how far up it can be touched, in squares
-    pick(p, targets) { // the nearest thing the player could mean: a square to go to, or another piece of theirs to choose. A piece can be touched anywhere on its body
-      let best = null, bd = .52; const own = this.mine(), seg = (i, h) => { const a = this.sq(i), y = M.max(a[1] - h * a[2], M.min(a[1], p.Y)); return M.hypot(p.X - a[0], p.Y - y) / a[2]; };
-      for (const i of targets) { const m = this.on(i), d = m ? seg(i, this.tall(m)) + .02 : seg(i, 0); if (d < bd) { bd = d; best = { go: i }; } }
-      if (own.length > 1) for (const m of own) { const d = seg(m.i, this.tall(m)); if (d < bd) { bd = d; best = { take: m }; } }
-      return best;
-    },
-    // ---- when someone is stuck: the right piece gives a tiny wiggle. If the game can no longer be won, the whole board rocks instead, asking to be turned over
-    best() { // the move to play next as [from, to], or null when it can no longer be won
-      const c = this.g.clue && this.g.clue[this.b]; if (this.g.clue) return c && c[0] < 9 ? c : null;
-      const L = CR.all(this.b, true), v = L.map(([i, t]) => this.b[t] === 's' ? 0 : M.max(...this.flee(CR.go(this.b, i, t)).map(this.val))), lo = M.min(...v); let O = L.filter((m, i) => v[i] === lo);
-      if (lo === 99) { const n = L.map(([i, t]) => this.flee(CR.go(this.b, i, t)).filter(f => this.val(f) < 99).length), hi = M.max(...n); O = L.filter((m, i) => n[i] === hi); } return O[M.random() * O.length | 0];
-    },
-    shake() { this.rock = 1; S.wood(40, .22); S.wood(43, .16, 0, .2); S.puff(.08, 500, .5); },
-    nudge() {
-      const k = this.best(), P = i => (i % 3 - 1) * .5; if (!k) return this.shake(); const [i, t] = k; this.on(i).wig = 1; S.tick(.16, 1700, P(i));
-      if (this.g.clue) { S.tick(.13, 2100, P(i), .13); S.bell(76, .05, P(i), 1.6, .08); } else { this.show = { t, a: 1 }; S.glass(88, .06, P(t)); } // only one piece: a good square sparkles as well
-    },
-    help() { // last resort: the right move plays itself
-      if (this.mode !== 'play') return; const k = this.best(); this.idle = 0; if (!k) return this.shake();
-      this.auto = k; this.sel = this.on(k[0]); this.sel.vz = 2; this.show = { t: k[1], a: 1 }; this.hint = 0; this.mode = 'auto'; this.q = 0; S.puff(.12, 2200, .5); [0, 5, 9].forEach((n, i) => S.bell(74 + n, .08, (k[i ? 1 : 0] % 3 - 1) * .5, 2, i * .1));
-    },
-    // ---- fingers: a tap plays, a quick swipe up turns the board over and starts this game again, a quick swipe down plays the right move
-    down(p) { this.tap = { X: p.X, Y: p.Y, id: p.id, t: performance.now() }; this.idle = M.min(this.idle || 0, this.wait() - 4); if (!this.A || !this.men) return false; return this.cell(p.X, p.Y) != null || this.pick(p, []) || this.men.some(m => !m.gone && M.abs(p.X - this.sq(m.i)[0]) < this.u * .3 && p.Y < this.sq(m.i)[1] && p.Y > this.sq(m.i)[1] - this.u * 1.2) ? undefined : false; },
-    move(p) { const a = this.tap; if (!a || !p.down || p.id !== a.id) return; const dx = p.X - a.X, dy = p.Y - a.Y; if (M.hypot(dx, dy) > 26) a.far = 1; if (M.abs(dy) > 64 && M.abs(dx) < M.abs(dy) * .75 && performance.now() - a.t < 480) { this.tap = null; dy < 0 ? this.again() : this.help(); } },
-    up(p) { const a = this.tap; this.tap = null; if (a && a.id === p.id && !a.far) this.press({ X: a.X, Y: a.Y, sx: a.X / G.size().W }); },
-    wait() { return this.tries > 2 ? 10 : 20; }, // seconds of thinking before a nudge; sooner after a few tries
-    again() { if (!this.men || ['in', 'out', 'win', 'mate'].includes(this.mode)) return; this.redo = 1; this.mode = 'out'; this.q = 0; this.sel = null; S.puff(.3, 1500, .45); S.tick(.3, 900); [12, 7, 4, 0].forEach((n, i) => S.bell(62 + n, .07, i / 2 - .75, 1.6, i * .05)); },
-    press(p) {
-      if (!this.A || this.mode !== 'play') return; const to = this.sel ? this.can(this.sel.i) : [], h = this.pick(p, to), nope = () => { const s = this.sel; this.hint = 1; S.tick(.3, 620, pan(p)); if (s) { s.vsh = 9; const c = this.cell(p.X, p.Y), K = this.king(); if (this.g.r && K && c != null && CR.from(this.b, s.i).includes(c)) { this.fear = 1; K.vsh = 8; S.bell(57, .1); S.bell(58, .08); } to.forEach((q, i) => S.tick(.09, 2600 + i * 260, (q % 3 - 1) * .5, .07 + i * .045)); } else this.mine().forEach((m, i) => { m.vz = 2.2; S.tick(.1, 2200 + i * 300, (m.x - 1) * .5, i * .05); }); };
-      if (h && h.take) { if (this.sel === h.take) { this.sel = null; S.tick(.18, 1200, pan(p)); } else { this.sel = h.take; h.take.vz = 1.6; S.tick(.3, 1900, pan(p)); S.bell(74 + h.take.i, .06, pan(p), 1.4); if (!this.can(h.take.i).length) h.take.vsh = 7; } return; }
-      if (h) { this.turn++; this.idle = 0; this.hint = 0; this.stuck = 0; this.go(this.sel, h.go); S.puff(.07, 1500, .2, pan(p)); } else nope(); // not a square it may use: a shake, and the ones it may use glimmer
-    },
-    go(m, t) { const x = t % 3; this.act = { m, t, hit: this.on(t), fx: m.x, fy: m.y }; if (x !== m.x) m.fl = x > m.x ? -1 : 1; this.b = CR.go(this.b, m.i, t); m.i = t; this.mode = 'move'; this.q = m.c < 'a' ? 0 : -.22; this.sung = 0; if (this.g.r) this.alarm = 0; },
-    land() {
-      const { m, hit } = this.act, w = m.c < 'a', P = (m.x - 1) * .5, h = this.at([m.x, m.y], .38); m.vsq = -5;
-      if (hit) { hit.gone = .001; if (hit.c !== 's') { const col = hit.c < 'a' ? ['#fff', '#ffe9f6', '#d8f4ff'] : ['#2a2436', '#8f86a8', '#fff']; for (let i = 0; i < 14; i++) G.pop(h[0], h[1], 3 + M.random() * 6, col[i % 3], i % 2 ? 'star' : 'px'); S.crush([50, 57], 5, .1); S.wood(43, .5, P); } }
-      if (m.c === 's') { S.glass(81 + m.x * 2 + (2 - m.y) * 5, hit ? .3 : .08, P); } else S.clack(hit ? 1 : .85, P);
-      if (hit && hit.c === 's') { // caught!
-        this.mode = 'win'; this.sel = null; this.burst(h, P);
-      } else if (this.b[m.i] !== m.c) { this.mode = 'crown'; this.crowned = 0; } // all the way across: crowned
-      else return this.after(w);
-      this.q = 0;
-    },
-    burst(h, P) {
-      STATS.add('star');
-      for (let i = 0; i < 26; i++) G.pop(h[0], h[1], 4 + M.random() * 8, ['#fff', '#8fdcff', '#4fc3ff', '#d8f4ff'][i % 4], 'star'); for (let i = 0; i < 3; i++) G.pop(h[0], h[1], 8 + i * 22, '#bfeaff');
-      [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => S.bell((this.T.b === 'black' ? 57 : 62) + n, .17, i / 3 - 1, 3.4, .05 + i * .075)); S.glass(93, .2, P);
-    },
-    after(w) { // whose turn is it now
-      if (this.g.r) { // real chess: checkmate, stalemate, check
-        const st = CR.state(this.b, !w); this.q = 0; this.act = null; this.sel = null; const chk = CR.check(this.b, !w);
-        if (st === 1) { this.mode = 'mate'; this.alarm = 1; [0, 4, 7].forEach((n, i) => S.bell(69 + n, .13, 0, 2, i * .1)); S.tick(.3, 4200); return; }
-        if (st === 'draw') { this.mode = 'draw'; [0, 5, 0].forEach((n, i) => S.bell(57 + n, .12, (i - 1) * .5, 2.4, i * .22)); this.men.forEach(m => { m.vsh = 6; }); return; } // nobody is in check, but nobody can move: a draw, so it starts again
-        if (st === -1) { this.mode = 'lose'; [12, 10, 7, 3, 0].forEach((n, i) => S.bell(57 + n, .13, .8 - i * .4, 3, .1 + i * .13)); return; }
-        this.alarm = chk ? 1 : 0; if (chk) { S.glass(w ? 88 : 70, .16, 0); S.bell(w ? 81 : 58, .1, 0, 1.6, .07); if (!w && this.king()) this.king().vsh = 8; }
-        if (w) { const a = this.answer(); return this.go(this.on(a[0]), a[1]); } this.mode = 'play'; return;
-      }
-      const mine = this.mine(); this.q = 0; this.act = null; if (this.sel && this.sel.gone) this.sel = null; if (mine.length === 1) this.sel = mine[0];
-      if (!mine.length) { this.mode = 'lose'; this.sel = null; [12, 10, 7, 3, 0].forEach((n, i) => S.bell(57 + n, .13, .8 - i * .4, 3, .1 + i * .13)); return; } // everything taken: the star dances, and the same game comes back
-      if (w || !CR.all(this.b, true).length) {
-        if (!w) { mine.forEach(m => { m.vsh = 7; }); S.tick(.25, 700); if (++this.stuck > 3) return this.again(); } // nowhere to step: the other side goes again
-        const a = this.answer(); if (a) return this.go(this.on(a[0]), a[1]); if (!CR.all(this.b, true).length) return this.again(); this.men.filter(m => !m.gone && m.c >= 'a').forEach(m => { m.vsh = 5; });
-      }
-      this.mode = 'play'; if (mine.length > 1 && w === false) this.sel = null;
-    },
-    star(x, y, r, al, spin) { ctx.save(); ctx.translate(x, y); ctx.globalAlpha = al; ctx.rotate(spin); ctx.drawImage(img('cStar'), -r, -r, r * 2, r * 2); ctx.restore(); },
-    glim(x, y, r, a) { ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const q = i * M.PI / 4, z = i % 2 ? r * .16 : r; ctx.lineTo(x + M.sin(q) * z, y - M.cos(q) * z); } ctx.closePath(); ctx.fill(); },
-    drawMan(m, t, dt) {
-      const [n, ax, ay] = this.CUT[m.c.toLowerCase()], w0 = m.c < 'a', name = (w0 ? 'c' : 'd') + n, c = CUTS[name], g = this.at([m.x, m.y]), up = m.gone ? 0 : m.z + (1 - m.in) * 1.6 + (m.pz || 0), f = this.at([m.x, m.y], up), k = f[2] * .0032 * this.size, w = c.w * k, h = c.h * k, die = m.gone ? M.max(0, 1 - m.gone / .3) : 1, q = m.sq || 0;
-      ctx.save(); ctx.translate(g[0], g[1]); ctx.scale(1, .5); const r = g[2] * (.42 + up * .1) * this.size, s = ctx.createRadialGradient(0, 0, 0, 0, 0, r); s.addColorStop(0, 'rgba(10,0,40,.6)'); s.addColorStop(.6, 'rgba(10,0,40,.34)'); s.addColorStop(1, 'rgba(10,0,40,0)'); ctx.globalAlpha = die * m.in * (1 - M.min(.6, up * .5)); ctx.fillStyle = s; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore();
-      ctx.save(); ctx.globalAlpha = M.min(1, m.in * 2) * die; ctx.translate(f[0] + (m.sh || 0) * this.u * .16, f[1]); ctx.rotate((m.tilt || 0) + (m.wig ? M.sin((1 - m.wig) * 26) * .11 * M.sin(m.wig * M.PI) : 0) + (1 - die) * .5); ctx.scale((1 - q * .5) * (m.c.toLowerCase() === 'n' ? m.fl : 1) * (M.abs(m.spun) < .06 ? .06 : m.spun) * (.6 + .4 * die), (1 + q) * (.35 + .65 * die)); ctx.drawImage(img(name), -w * ax, -h + ay * k, w, h); ctx.restore();
-    },
-    drawStar(m, t, ghost) {
-      if (m.gone) return; const sIn = m.in, shiver = this.mode === 'mate' ? M.sin(this.q * 70) * .05 * M.min(1, this.q * 2) : 0, dance = this.mode === 'lose' ? M.abs(M.sin(this.q * 5)) * .5 : 0, hz = .38 + (m.z || 0) + dance + (G.still ? 0 : M.sin(t * 2.1) * .05), h = this.at([m.x + shiver, m.y], hz), o = this.at([m.x, m.y]), R0 = h[2] * .56 * (.55 + .45 * this.size) * (1 + M.sin(t * 3.3) * .06) * (1 - (1 - sIn) ** 3), sp0 = this.mode === 'lose' ? this.q * 5 : M.sin(t * .7) * .12;
-      if (ghost) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; this.star(h[0], h[1], R0 * .9, sIn * .3, sp0); ctx.restore(); return; } // still shines through whatever stands in front
-      ctx.save(); ctx.translate(o[0], o[1]); ctx.scale(1, .62); const r = o[2] * .5, s = ctx.createRadialGradient(0, 0, 0, 0, 0, r); s.addColorStop(0, 'rgba(120,215,255,.95)'); s.addColorStop(.45, 'rgba(60,180,255,.5)'); s.addColorStop(1, 'rgba(60,180,255,0)'); ctx.globalAlpha = sIn * (.8 + .2 * M.sin(t * 3.3)); ctx.fillStyle = s; ctx.fillRect(-r, -r, r * 2, r * 2); ctx.restore(); // its light on the square below
-      ctx.save(); const l = ctx.createRadialGradient(h[0], h[1], 0, h[0], h[1], R0 * 1.25 + .1); l.addColorStop(0, 'rgba(40,150,255,.4)'); l.addColorStop(1, 'rgba(40,150,255,0)'); ctx.globalAlpha = sIn; ctx.fillStyle = l; ctx.beginPath(); ctx.arc(h[0], h[1], R0 * 1.25 + .1, 0, TAU); ctx.fill(); ctx.restore();
-      this.star(h[0], h[1], R0, sIn, sp0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; this.star(h[0], h[1], R0 * .8, sIn * (.35 + .25 * M.sin(t * 5)), -t * .25); ctx.restore();
-    },
-    draw(t, dt) {
-      const { W, H } = G.size(), T0 = this.SKY[this.now.b]; this.col = this.col || T0.slice(); this.col = this.col.map((v, i) => v + (T0[i] - v) * M.min(1, dt * 4.5));
-      ctx.fillStyle = 'rgb(' + this.col.map(M.round) + ')'; ctx.fillRect(-9, -9, W + 18, H + 18);
-      const A = this.A = G.chess(); if (!A) return; if (!this.men) this.deal(); const io = v => v * v * (3 - 2 * v);
-      const Z = M.max(W, H) * 1.12, dx = M.sin(t * .05) * Z * .025, dy = M.cos(t * .04) * Z * .025; ctx.globalAlpha = .9; ctx.drawImage(A.sky, (W - Z) / 2 + dx, (H - Z) / 2 + dy, Z, Z); ctx.globalAlpha = 1;
-      this.u = M.min(W * .93 / A.box[2], (H - 150) / (A.box[3] + 1.1), 200); this.cx = W / 2 - (A.box[0] + A.box[2] / 2) * this.u; this.cy = (H - 92) / 2 + this.u * .42 + (G.still ? 0 : M.sin(t * .8) * 6);
-      const u = this.u; this.q += dt; let flip = 1;
-      // ---- what is happening
-      const st = CH.fresh ? .1 : .5;
-      if (this.mode === 'in') { const v = M.min(1, this.q / .55), end = st + .45 + this.men.length * .09; flip = CH.fresh ? 1 : M.sin(v * M.PI / 2); for (const m of this.men) { m.in = M.max(0, M.min(1, (this.q - st - m.at) / .4)); if (m.in >= 1 && !m.set) { m.set = 1; if (m.c !== 's') { m.vsq = -4; S.clack(.45, (m.x - 1) * .5); } else S.glass(86, .1, (m.x - 1) * .5); } } if (this.q > end) { this.mode = 'play'; CH.fresh = 0; } }
-      if (this.mode === 'auto' && this.q > .5) { this.turn++; this.stuck = 0; this.go(this.sel, this.auto[1]); }
-      if (this.mode === 'move') {
-        const a = this.act, m = a.m, N = m.c.toLowerCase() === 'n', s = m.c === 's', v = M.max(0, M.min(1, this.q / (s ? .5 : N ? .42 : .3))), e = io(v), tx = a.t % 3, ty = a.t / 3 | 0;
-        m.x = a.fx + (tx - a.fx) * e; m.y = a.fy + (ty - a.fy) * e; m.z = M.sin(v * M.PI) * (s ? .28 : N ? .75 : .22); m.tilt = s ? 0 : (tx - a.fx) * .05 * M.sin(v * M.PI);
-        if (v > 0 && !this.sung) { this.sung = 1; if (s) { const P = (tx - 1) * .5; S.glass(81 + tx * 2 + (2 - ty) * 5, .13, P); S.bell(74 + tx * 2 + (2 - ty) * 5, .1, P, 2); S.tick(.1, 5200, P); } }
-        if (v >= 1) { m.x = tx; m.y = ty; m.z = 0; m.tilt = 0; this.land(); }
-      }
-      if (this.mode === 'crown') {
-        const m = this.act.m; m.z = M.sin(M.min(1, this.q / .8) * M.PI) * .5; m.spun = this.q < .8 ? M.cos(io(this.q / .8) * M.PI * 4) : 1;
-        if (this.q > .4 && !this.crowned) { this.crowned = 1; m.c = this.b[m.i]; const h = this.at([m.x, m.y], 1), P = (m.x - 1) * .5, good = m.c < 'a'; for (let i = 0; i < 18; i++) G.pop(h[0], h[1], 4 + M.random() * 6, ['#ffd84a', '#e23a4e', '#8a35d8', '#2c9c4b', '#2f55de', '#fff'][i % 6], 'star'); G.pop(h[0], h[1], 10, '#ffe89a'); (good ? [0, 4, 7, 12, 16] : [0, 3, 6, 9]).forEach((n, i) => S.bell((good ? 67 : 55) + n, .15, P, 2.8, i * .06)); }
-        if (this.q > .8 && !this.set) { this.set = 1; m.vsq = -4; S.clack(.8, (m.x - 1) * .5); }
-        if (this.q > 1.1) { this.set = 0; m.z = 0; m.spun = 1; this.after(m.c < 'a'); }
-      }
-      if (this.mode === 'mate' && this.q > .95) { // nowhere left to run: the star gives up and bursts
-        const s = this.men.find(m => m.c === 's'), h = this.at([s.x, s.y], .38); s.gone = .001; this.mode = 'win'; this.q = 0; this.alarm = 0; this.burst(h, (s.x - 1) * .5);
-      }
-      if (this.mode === 'draw' && this.q > 1.7) { this.redo = 1; this.mode = 'out'; this.q = 0; S.puff(.2, 700, .7); }
-      if (this.mode === 'win') { this.mine().forEach((m, i) => { const q = M.max(0, this.q - i * .12); m.z = q < 1.6 && !G.still ? M.abs(M.sin(q * 7.5)) * .34 * M.exp(-q * 1.3) : 0; m.tilt = M.sin(q * 11) * .1 * M.exp(-q * 1.4); }); if (this.q > 2.1) { this.redo = 0; this.mode = 'out'; this.q = 0; S.puff(.2, 800, .7); } }
-      if (this.mode === 'lose' && this.q > 2.1) { this.redo = 1; this.mode = 'out'; this.q = 0; S.puff(.2, 700, .7); }
-      if (this.mode === 'out') { const v = M.min(1, this.q / (this.redo ? .34 : .5)); flip = M.cos(v * M.PI / 2); this.men.forEach(m => { m.in = M.max(0, 1 - v * 1.6); }); if (v >= 1) { if (!this.redo) CH.at = this.next(); this.deal(this.redo); S.wood(46, .3); [0, 7, 12].forEach((n, i) => S.bell(62 + n, .09, i / 2 - .5, 2.4, .1 + i * .08)); this.men.forEach(m => { m.in = 0; }); flip = 0; } } // the board turns over, and there is a game on its other side
-      if (this.mode === 'play') { this.idle += dt; if (this.idle > this.wait()) { this.idle = this.wait() - 12; if (this.wait() < 12) this.idle = -2; this.nudge(); } }
-      if (this.rock > 0) this.rock = M.max(0, this.rock - dt * .8); if (this.show && (this.show.a -= dt * .6) <= 0) this.show = null;
-      for (const m of this.men) { if (m.wig > 0) m.wig = M.max(0, m.wig - dt * 1.1); if (m.gone) m.gone += dt; sp(m, 'sq', 0, 420, 13, dt); sp(m, 'sh', 0, 500, 9, dt); sp(m, 'pz', this.sel === m && this.mine().length > 1 && (this.mode === 'play' || this.mode === 'auto') ? .13 : 0, 300, 14, dt); if (m.vz) { m.vpz = (m.vpz || 0) + m.vz; m.vz = 0; } }
-      // ---- board
-      const by = this.cy, hop = (1 - flip) * -u * (this.redo ? .9 : .35); ctx.save(); ctx.translate(0, by + hop); ctx.scale(1, M.max(.02, flip)); if (this.rock) { ctx.translate(W / 2, -M.abs(M.sin((1 - this.rock) * 13)) * u * .06 * M.sin(this.rock * M.PI)); ctx.rotate(M.sin((1 - this.rock) * 13) * .035 * M.sin(this.rock * M.PI)); ctx.translate(-W / 2, 0); } ctx.translate(0, -by);
-      const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, u * 2); sg.addColorStop(0, 'rgba(0,0,20,.32)'); sg.addColorStop(1, 'rgba(0,0,20,0)'); ctx.save(); ctx.translate(W / 2, by + u * 1.55); ctx.scale(1, .42); ctx.fillStyle = sg; ctx.fillRect(-u * 2, -u * 2, u * 4, u * 4); ctx.restore();
-      ctx.drawImage(A.boards[this.T.b], this.cx + A.box[0] * u, by + A.box[1] * u, A.box[2] * u, A.box[3] * u);
-      for (const w of this.tw) { w.a += dt * .8; if (w.a > 1.6) { w.a = 0; w.x = R(-1.42, 1.42); w.y = R(-1.42, 1.42); w.r = R(.05, .13); } if (w.a < 1 && w.x != null) { const [x, y, k] = this.P(w.x, w.y, 0); this.glim(x, y, w.r * k * M.sin(w.a * M.PI), .95); } } // glitter catching the light
-      ctx.globalAlpha = 1; this.hint = M.max(0, this.hint - dt * .75); const many = this.mine().length > 1, a = (this.mode === 'play' || this.mode === 'auto') && this.sel ? M.max(M.sin(M.min(1, this.hint) * M.PI) * .9, many ? .72 + .12 * M.sin(t * 4) : 0) : 0;
-      if (a > .01) { ctx.lineJoin = 'round'; if (many) { this.quad(this.sel.i, .05); ctx.globalAlpha = .55; ctx.fillStyle = '#ffe45c'; ctx.fill(); } for (const i of this.can(this.sel.i)) { this.quad(i, .07); ctx.globalAlpha = a * .5; ctx.fillStyle = this.b[i] === '.' ? '#7fd8ff' : '#ff5fa8'; ctx.fill(); ctx.globalAlpha = a; ctx.lineWidth = u * .045; ctx.strokeStyle = '#fff'; ctx.stroke(); } ctx.globalAlpha = 1; } // chosen piece in yellow, where it may go in blue, what it may take in pink
-      this.fear = M.max(0, (this.fear || 0) - dt * .9); if (this.g.r && (this.alarm || this.fear)) { // a king in check: its square burns red
-        const w = this.fear || this.mode === 'play' || this.mode === 'auto' || this.mode === 'lose', m = w && this.mode !== 'mate' ? this.king() : this.men.find(q => q.c === 's'); if (m && !m.gone) { this.quad(m.i, .04); const a = this.fear ? M.sin(this.fear * M.PI) : .7 + .3 * M.sin(t * 9); ctx.globalAlpha = a * .75; ctx.fillStyle = '#ff2f55'; ctx.fill(); ctx.globalAlpha = 1; }
-      }
-      if (this.show) { const [x, y, k] = this.sq(this.show.t), a = M.sin(this.show.a * M.PI); this.quad(this.show.t, .07); ctx.globalAlpha = a * .3; ctx.fillStyle = '#fff6c8'; ctx.fill(); this.glim(x, y, k * .3 * a, a); ctx.globalAlpha = 1; }
-      // ---- who stands on it; nearer things in front
-      const L = this.men.filter(m => !m.gone || m.gone < .3).sort((p, q) => this.at([p.x, p.y])[1] - this.at([q.x, q.y])[1]); if (this.mode !== 'in' || this.q > 0) for (const m of L) m.c === 's' ? this.drawStar(m, t) : this.drawMan(m, t, dt);
-      const s = L.find(m => m.c === 's'); if (s && L.indexOf(s) < L.length - 1) this.drawStar(s, t, 1);
-      ctx.restore(); ctx.globalAlpha = 1;
-    } },
   { // the collection: everything you have caught, counted in Arakanian
     name: 'Collection', account: 1,
     bg: ['#fff3c4', '#f8cf72'], root: 53, full: 1, clean: 1, box: [0, 0, 1, 1], q: 0, INK: '#1d1420',
