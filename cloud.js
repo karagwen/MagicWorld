@@ -31,7 +31,7 @@ window.CLOUD = (() => {
     for (let i = 0; i < 240; i++) { if (await (await fetch('saved-build')).text() === v) return true; if (i % 30 === 0) r.update().catch(() => {}); await new Promise(f => setTimeout(f, 500)); } return false;
   }
   const look = async () => { if (Date.now() - asked < 60000) return; asked = Date.now(); try { const m = /data-build="(\w+)"/.exec(await (await fetch('index.html?t=' + asked, { cache: 'no-store' })).text()); if (m && m[1] !== mine && await landed(m[1])) next = m[1]; } catch (_) {} };
-  const swap = () => { try { if (!next || (window.PEDAL && PEDAL.holding()) || (window.CAMERA && CAMERA.state() !== 'off') || sessionStorage.getItem('tiny-ink-build') === next) return; sessionStorage.setItem('tiny-ink-build', next); location.replace(location.pathname + '?v=' + next); } catch (_) {} };
+  const swap = () => { try { if (!next || (window.PEDAL && PEDAL.holding()) || (window.CAMERA && CAMERA.busy()) || sessionStorage.getItem('tiny-ink-build') === next) return; sessionStorage.setItem('tiny-ink-build', next); location.replace(location.pathname + '?v=' + next); } catch (_) {} };
   document.addEventListener('visibilitychange', async () => { if (document.hidden) return; await look(); swap(); }); setInterval(look, 600000);
   let touched = false; for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { touched = true; }, { capture: true, once: true });
   window.FRESH = Promise.race([look().then(() => { if (!next || touched) return; swap(); return new Promise(r => setTimeout(r, 4000)); }), new Promise(r => setTimeout(r, 5000))]); // a phone may open an old saved copy: change it at the door. Whoever wants to ask the player something waits for this

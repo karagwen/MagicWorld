@@ -949,7 +949,7 @@ window.makeScenes = (G) => {
       this.vq = 3.2; S.tick(.3, 1700, pan(p));
       if (this.n >= 7) { for (let i = 7; i >= 0; i--) { S.bell(60 + PENT[i], .16, 0, 2, (7 - i) * .07); S.tick(.2, 1200 + i * 300, 0, (7 - i) * .07); } this.n = 0; return; }
       this.n++; for (let e = 0; e < 4; e++) S.bell(60 + PENT[this.n], .3 * .5 ** e, (e % 2 ? 1 : -1) * e * .28, 2.2, e * .23); S.wood(72 + this.n * 2, .22); },
-    up(p) { if (p.id !== this.id) return; this.id = null; const C = window.CAMERA, d = p.X - this.x0; if (C.state() === 'off') { this.vq = 2; C.start(); } else if (C.state() === 'live') C.next(d > 24 ? -1 : 1); },
+    up(p) { if (p.id !== this.id) return; this.id = null; const C = window.CAMERA, d = p.X - this.x0; if (C.state() === 'off' || C.state() === 'wait') { if (C.state() === 'off') this.vq = 2; C.start(); } else if (C.state() === 'live') C.next(d > 24 ? -1 : 1); },
     draw(t, dt) {
       const C = window.CAMERA; this.k += (this.n - this.k) * M.min(1, dt * 6); sp(this, 'q', 0, 120, 6, dt); const tw = M.sin(t * .5) * .06 + this.q * .06, up = C.state() !== 'off'; this.z += ((up ? 1 : 0) - this.z) * (G.still ? 1 : M.min(1, dt * 6));
       about(846, 1306, () => ctx.scale(1 + this.q * .05 + this.z * .13, 1 + this.q * .05 + this.z * .13)); D('frame', { sh: 0 }); ctx.translate(646, 1139); ctx.scale(1 / 2.2, 1 / 2.2); C.draw(ctx, G, this.k, tw, t, dt);

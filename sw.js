@@ -1,5 +1,5 @@
 // Keeps the whole game on the phone, so it opens with no signal at all. Each version is saved as one complete set: the game is always opened from a finished set, and a new version takes over only once every piece of it has arrived.
-const V = '202701022033', NAME = 'tiny-ink-' + V, LATER = ['moth.js', 'chess.js', 'loop-tap.js']; // LATER: files that the page fetches by itself after opening
+const V = '202701022046', NAME = 'tiny-ink-' + V, LATER = ['moth.js', 'chess.js', 'loop-tap.js']; // LATER: files that the page fetches by itself after opening
 self.addEventListener('install', e => e.waitUntil((async () => {
   const page = await (await fetch('index.html?sw=' + V, { cache: 'no-store' })).text(); if (!page.includes(`data-build="${V}"`)) throw new Error('not the right page yet');
   const c = await caches.open(NAME), files = [...[...page.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]), ...LATER.map(f => f + '?v=' + V)];
